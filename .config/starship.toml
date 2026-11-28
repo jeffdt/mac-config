@@ -1,67 +1,59 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Layout mirrors the Claude statusline: icon + segment, dim "·" between them
-format = "$directory$custom$git_branch$git_state$git_status$cmd_duration\n$character"
+format = """
+$directory\
 
-palette = "tomorrow_night"
+$git_branch\
+$git_status\
 
-[palettes.tomorrow_night]
-white = "#fbf1c7"
-green = "#b5bd68"
-cyan = "#8abeb7"
-dim = "#646464"
-red = "#cc6666"
-yellow = "#f0c674"
+$time\
+
+$line_break$character"""
+
+palette = 'custom'
+
+[palettes.custom]
+color_black = '#1d1f21'
+color_red = '#cc6666'
+color_green = '#b5bd68'
+color_yellow = '#f0c674'
+color_blue = '#81a2be'
+color_purple = '#b294bb'
+color_cyan = '#8abeb7'
+color_white = '#eaeaea'
+color_cream = '#fbf1c7'
+color_transparent = 'transparent'
 
 [directory]
-format = "[$path]($style)[$read_only]($read_only_style)"
-style = "white"
-read_only_style = "red"
-truncation_length = 3
+style = "fg:color_cream bg:color_transparent"
+format = "[> $path ]($style)"
+truncation_length = 5
+truncation_symbol = "…/"
 truncate_to_repo = true
 
-# Starship has no worktree module. A linked worktree is the case where the git dir
-# differs from the common git dir; this shows the worktree's directory name.
-[custom.worktree]
-when = 'g=$(git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null) && [ "$(printf "%s\n" "$g" | sed -n 1p)" != "$(printf "%s\n" "$g" | sed -n 2p)" ]'
-command = 'basename "$(git rev-parse --show-toplevel)"'
-format = " [·](dim) [ $output]($style)"
-style = "yellow"
-shell = ["sh"]
+
+[time]
+disabled = false
+time_format = "%R"
+format = '[[@ $time ](fg:color_purple bg:color_transparent)]($style)'
+
+
 
 [git_branch]
-format = " [·](dim) [⌥ $branch]($style)"
-style = "green"
-truncation_length = 20
-truncation_symbol = "..."
+symbol = "⌥"
+format = '[[> $symbol $branch ](fg:color_green bg:color_transparent)]($style)'
 
-# Rebase, merge, cherry-pick and so on, while one is in progress
-[git_state]
-format = " [·](dim) [$state( $progress_current/$progress_total)]($style)"
-style = "red"
-
-# Hidden when clean. + staged, ! modified, ? untracked, ✘ deleted, » renamed,
-# = conflicted, $ stashed, ⇡ ahead, ⇣ behind, ⇕ diverged
 [git_status]
-format = "([ \\[$all_status$ahead_behind\\]]($style))"
-style = "yellow"
-conflicted = "=${count}"
-staged = "+${count}"
-modified = "!${count}"
-untracked = "?${count}"
-deleted = "✘${count}"
-renamed = "»${count}"
-stashed = "$${count}"
-ahead = "⇡${count}"
-behind = "⇣${count}"
-diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+format = '[[(\($all_status$ahead_behind\) )](fg:color_yellow bg:color_transparent)]($style)'
 
-# Only surface genuinely long commands; the 2s default is noisy
-[cmd_duration]
-min_time = 10_000
-format = " [·](dim) [$duration]($style)"
-style = "cyan"
+[line_break]
+disabled = false
 
 [character]
-success_symbol = "[\\$](green)"
-error_symbol = "[\\$](red)"
+disabled = false
+success_symbol = '[\$](bold fg:color_white)'
+error_symbol = '[\$](bold fg:color_red)'
+vimcmd_symbol = '[](bold fg:color_green)'
+vimcmd_replace_one_symbol = '[](bold fg:color_purple)'
+vimcmd_replace_symbol = '[](bold fg:color_purple)'
+vimcmd_visual_symbol = '[](bold fg:color_yellow)'
