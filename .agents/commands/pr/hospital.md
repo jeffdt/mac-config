@@ -26,7 +26,7 @@ Use the SlashCommand tool to invoke `/pr:doctor`.
 
 Doctor will run its full workflow: check CI → fetch logs → categorize → present diagnosis → implement fixes. If CI is already green, doctor reports "nothing to fix" and returns quickly.
 
-If doctor fails or stops early (e.g., Docker won't start, Buildkite MCP unreachable, VPN down), note the failure reason and proceed to Step 3.
+If doctor fails or stops early (e.g., `gh` can't fetch the run logs), note the failure reason and proceed to Step 3.
 
 ### Step 3: Feedback — Address Review Comments
 

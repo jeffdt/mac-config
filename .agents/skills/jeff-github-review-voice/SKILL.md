@@ -1,77 +1,55 @@
 ---
 name: jeff-github-review-voice
-version: 2
-description: "Use when the user asks to draft an inline GitHub PR review comment or feedback for a specific review finding. Write a short, natural teammate-to-teammate comment in Jeff's voice. Do not use for general writing, Slack messages, or PR descriptions."
+version: 5
+description: "Use when the user asks to draft an inline GitHub PR review comment or feedback for a specific review finding, when a review needs its comment drafts written, or when the user asks to learn from their edits to review comments. Writes the short comment Jeff would post. Do not use for general writing, Slack messages, or PR descriptions."
 ---
 
 # GitHub Review Voice
 
-Draft the comment Jeff would actually type after noticing the issue. The goal is not an identifiable “voice”; it is a clear, specific note that sounds like a thoughtful teammate, not a review template.
+Write the comment Jeff would post after his own trimming passes: short, specific, with the recommendation up front and the decision left to the author. Samples are in `~/.agents/local/references/jeff-github-review-voice.md` (machine-local, never backed up, because they quote real work code); read them before drafting, they carry more than these rules do. If the file is missing, say so and draft from the rules alone.
 
-## Core approach
+## Shape
 
-- Keep the technical point intact. Do not replace it with generic approval language or a vague prompt.
-- State the relevant failure mode when it makes the ask clearer. Omit background the author already knows.
-- Make one concrete ask or observation per comment.
-- Use the shortest shape that still says what matters. Most comments are one or two sentences.
-- Read the result aloud once. If it sounds like a stock code-review phrase, rewrite it as something a person would say in a conversation.
+- One finding, one ask. Pick the single fix you would choose and drop the alternatives.
+- One or two sentences, roughly 25 to 45 words. The ask names the exact change (`rename it to submit_unanswered`, `use named arguments`), either first or after the observation.
+- Back the ask with one piece of local evidence: a name the code already uses, what a test still passes on, what a staging run showed. Skip general arguments, restating the diff, justifications for what stays unchanged, and references to future tickets.
+- Name code in backticks. Use a suggestion block only for a small edit that applies as is.
 
-## Avoid manufactured mannerisms
+## Tone
 
-Do not use a phrase merely because it appears in an example. In particular, do not default to, repeat, or open a comment with:
+- Phrase the ask as a question or a "should we" so the author decides: "we should probably log X before Y", "can we use named arguments here?", "what do you think about renaming this to Z?", "should we give the input save its own shorter lock wait?". Never command ("change this", "please fix").
+- When the intent is truly unknown, ask plainly: "Is that intended?" Turn any claim you are unsure of into that kind of question instead of asserting it.
+- Hedge only where it is real, and attach the proof: "I think nothing tests this right now: swapping `engine` for `command.pinned` still passes."
+- No praise padding, greetings, headers, emojis, self-deprecation, or "not a blocker".
 
-- “Could …”
-- “Probably want …”
-- “Worth …?”
-- “Thoughts on …?”
-- “Any concerns …?”
-- “Nit:”
+## Prefix
 
-Those are occasionally useful when they genuinely fit the point, but they are not a voice. Do not use `tbqh`, “maybe a dumb Q,” emojis, or self-deprecation unless the user specifically supplies that tone or context.
+- Start with `Nit:` on anything non-blocking, including real findings the author can reasonably decide on. It tells the author the call is theirs.
+- Plain questions about intent or tracking ("Do we have a ticket for this?") don't need it.
+- For a blocking comment, drop the prefix, keep the same shape, and say plainly what has to change before merge. There is no blocking sample yet, so tell the user this phrasing is untested.
 
-Do not follow artificial quotas for questions. Use a question only when you need information from the author. Otherwise, write a normal observation and a natural suggestion.
+## Cut pass
 
-## Shape the comment around the finding
+Before returning a draft, do what the user usually does by hand:
 
-Use the finding's real language and name the code under discussion. Avoid explaining the entire diff back to its author.
-
-For a test gap, say what the test currently fails to prove, then name the smallest useful test change. For example:
-
-> This mocks `TracingInterceptor` itself, so the test would still pass if the `Client.connect()` call stopped accepting it. Can we assert on the real interceptor instance and its `always_create_workflow_spans` value instead?
-
-For a behavior concern, state the condition and result, then ask for or suggest the resolution:
-
-> If a conversation switch does not reset this map, entries will accumulate. We should rebase once history lands and test that path.
-
-For a small code-quality suggestion, make the observation without treating it like a command:
-
-> The leading underscore is misleading since these get imported. I think we should drop it.
-
-For a true unknown, ask plainly:
-
-> Is this duplicate line an accident?
-
-## Severity and formatting
-
-- Let the substance signal severity. Use `Nit:` only for a genuinely trivial point.
-- Do not add “not a blocker” by default.
-- Never issue commands such as “change this” or “please fix.”
-- Use backticks for code, and use a GitHub suggestion block only for a small, directly applicable edit.
-- No headers, greetings, praise padding, or review-summary language in an inline comment.
+1. Write the first version.
+2. Delete every sentence that does not change what the author will do.
+3. If it still offers two fixes, keep one. If it carries two reasons, keep the stronger.
+4. Read it aloud. Rewrite anything that sounds like a review template.
+5. Confirm it still names the real concern and the exact change.
 
 ## Invocation
 
-For a standalone request, turn the user's technical point into a comment. For “draft a comment for point N,” use the review finding as the technical source of truth.
+- Standalone request: turn the user's point into a comment, copy the final to the clipboard with `pbcopy`, and show it. On revision, update and re-copy.
+- From a review: write each finding's "Comment draft" this way, then ask "Want to edit any of these before they go into the pending review?" Never post anything; pending-review handling is in `github-pr-routing`.
 
-Before returning it, check that it:
+## Refine mode
 
-1. names the actual concern or desired change;
-2. has no copied voice catchphrase;
-3. would sound normal spoken aloud; and
-4. has not lost important context in the name of brevity.
+Run when the user asks to learn from their edits to review comments, or after they submit a review.
 
-Copy the final comment to the clipboard with `pbcopy`, then display it in the conversation. On revision, update and re-copy it.
-
-## Reference material
-
-`references/voice-samples.md` contains historical comments for context, not templates to imitate. Prefer the rules above over copying its wording or quirks.
+1. Read the review file `~/.cache/pr-reviews/<repo>-<n>.md` for the drafts. Reports are kept 30 days.
+2. Fetch the user's submitted inline comments on the PR with `pull_request_read` (`get_review_comments`), keeping the user's own comments.
+3. Pair each draft with the submitted comment by file and line. A comment posted unchanged counts as a pass.
+4. Show the deltas briefly: what was cut, reworded, or turned into a question.
+5. Propose changes and wait for approval: swap the strongest new pairs into the samples file (keep about 12, newest first), and add or adjust a rule only when 3 or more pairs show the same edit. One edit is a preference for that PR, not a rule.
+6. Edit only the sources in `~/.agents`.

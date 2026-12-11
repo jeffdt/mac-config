@@ -71,8 +71,5 @@ From the list of changed files and any available diff stats, report:
 - Breakdown: [source: N, tests: N, migrations: N, config: N, docs: N]
 - Notes: [any notable concentration or pattern]
 
-### Strengths
-- [positive observations about PR hygiene]
-
 ### Summary
 [1-2 sentences summarizing the PR's housekeeping state]

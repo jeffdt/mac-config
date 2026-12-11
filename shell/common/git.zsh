@@ -66,11 +66,11 @@ _prr_parse_url() {
 
 # Locate the canonical local clone for a repo by name. Searches the
 # colon-separated list in $PR_REPO_BASE_DIRS in order; first match wins.
-# If $PR_REPO_BASE_DIRS is unset, falls back to $HOME/Klaviyo/Repos so the
-# common case works out of the box for Klaviyo engineers.
+# If $PR_REPO_BASE_DIRS is unset, falls back to $HOME/r so the
+# common case works with the usual checkout folder.
 _pr_locate_repo() {
     local name="$1"
-    local -a bases=(${(s/:/)PR_REPO_BASE_DIRS:-$HOME/Klaviyo/Repos})
+    local -a bases=(${(s/:/)PR_REPO_BASE_DIRS:-$HOME/r})
     local base
     for base in "${bases[@]}"; do
         if [[ -d "$base/$name/.git" ]]; then
@@ -85,7 +85,7 @@ _pr_locate_repo() {
 # repo name; prints to stderr.
 _pr_locate_repo_error() {
     local caller="$1" repo="$2"
-    local search_list="${PR_REPO_BASE_DIRS:-$HOME/Klaviyo/Repos}"
+    local search_list="${PR_REPO_BASE_DIRS:-$HOME/r}"
     echo "$caller: could not find local clone of '$repo' in: ${search_list//:/, }" >&2
 }
 

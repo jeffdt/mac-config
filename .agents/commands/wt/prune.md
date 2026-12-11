@@ -1,6 +1,6 @@
 ---
-description: Clean up stale worktrees across repos
-allowed-tools: Bash(wt *), Bash(git *), Bash(gh pr view*), Bash(mkdir *), Bash(date *), AskUserQuestion
+description: Clean up stale worktrees across repos and triage the ones the daily job flagged as aging
+allowed-tools: Bash(wt *), Bash(git *), Bash(gh pr list*), Bash(gh pr view*), Bash(mkdir *), Bash(date *), Bash(cat *), Bash(ls *), AskUserQuestion
 ---
 
 ## Pre-computed Context
@@ -8,83 +8,64 @@ allowed-tools: Bash(wt *), Bash(git *), Bash(gh pr view*), Bash(mkdir *), Bash(d
 - Current directory: !`pwd`
 - Is git repo: !`git rev-parse --is-inside-work-tree 2>/dev/null && echo "yes" || echo "no"`
 - Repo toplevel (if in repo): !`git rev-parse --show-toplevel 2>/dev/null || echo ""`
+- Latest aging report from the daily job: !`cat ~/.local/share/wt-prune/aging.md 2>/dev/null || echo "(none yet)"`
 
 ## Configuration
 
-Repos to process when running in multi-repo mode:
-- `~/r/app`
-- `~/r/k-repo`
-- `~/r/fender`
-- `~/r/infrastructure-deployment`
+Multi-repo mode covers every main checkout directly under `~/r`: directories that contain a `.git` **directory**. wt's sibling worktrees (e.g. `~/r/my-repo.jeffdt-foo`) have a `.git` file and are not repos to scan.
 
-Audit log: `~/.local/share/wt-prune/history.log`
+Audit log: `~/.local/share/wt-prune/history.log`. The unattended weekday job (`~/.agents/scripts/wt-prune-daily.sh`, LaunchAgent `com.jeff.wt-prune-daily`) applies Phase 1 on its own and writes the aging report above; this command is the interactive follow-up.
 
 ## Scope Detection
 
-Determine which repos to process based on the current working directory:
+- Current directory is `~/r` exactly: process every main checkout under `~/r`
+- Inside a git repo: process only that repo
+- Otherwise: tell the user to run from a repo or from `~/r`
 
-- If the current directory is `~/r` exactly: process all four configured repos above
-- If the current directory is inside a git repo (pre-computed "Is git repo" is "yes"): process only that repo, even if it's not one of the four configured repos
-- Otherwise (not in a git repo and not `~/r`): tell the user to run from a repo or from `~/r`
+## Reading `wt list`
 
-## Phase 1: Merged Worktrees (automatic)
+Run `wt list --format json -C <repo_path>` and use `.items[]`. Relevant fields:
+- `.worktree.main`: true for the main checkout; always skip it
+- `.worktree.path`: skip entries whose basename ends with `.pr-review` (the legacy unnumbered review slot). Per-PR slots `*.pr-review-<digits>` are NOT skipped.
+- `.branch`: null for detached HEAD (use the path to remove)
+- `.worktree.changes`: dirty if any of `staged`, `modified`, `untracked`, `renamed`, `deleted`, `conflicted` is true
+- `.upstream`: null when the branch was never pushed
+- `.display.state`: `integrated` means merged into the local default branch
+- `.head.committed_at`: ISO timestamp of the last commit; age = now minus this
 
-GitHub is the source of truth for "merged", not the local `main_state`. The local default branch (`master`/`main`) drifts behind `origin` whenever a repo is ignored for a while, so `main_state` will report merged branches as `ahead`/`diverged`/`would_conflict` instead of `integrated`. Phase 1 therefore reaps on EITHER signal: local `main_state == "integrated"` OR a GitHub PR whose state is `MERGED`.
+Get a branch's PR state once and reuse it: `gh pr list --repo <org/repo> --head <branch> --state all --limit 1 --json state,number,url`. Derive `<org/repo>` from `git -C <repo_path> remote get-url origin` (strip `git@github.com:` / `https://github.com/` and `.git`). The local default branch drifts behind origin, so a merged PR counts as merged even when `display.state` says otherwise.
 
-For each repo in scope:
+## Phase 1: Safe Removals (automatic)
 
-1. Run `wt list --format json -C <repo_path>` and parse the JSON output. Derive the GitHub org/repo slug from `git -C <repo_path> remote get-url origin` (strip the `git@github.com:` / `https://github.com/` prefix and `.git` suffix).
-2. For each entry where `is_main` is `false`, classify it as merged if EITHER:
-   - **(a)** `main_state` is `"integrated"`, OR
-   - **(b)** its GitHub PR is merged: `gh pr view <branch> --repo <org/repo> --json state 2>/dev/null` returns `state == "MERGED"`. (For detached-HEAD entries with a null branch, skip the PR check; they only qualify via path (a) which they can't meet, so they fall through to Phase 2.)
-3. **Skip any entry whose worktree path basename ends with `.pr-review`** (the legacy unnumbered slot). Per-PR slots matching `*.pr-review-<digits>` are NOT skipped: once their PR is merged they should auto-reap like any other integrated worktree.
-4. These are confirmed merged; remove them without asking. Use `-D` so the branch is deleted even when the stale local main still considers it unmerged:
-   ```
-   wt remove -f -D -y -C <repo_path> <branch_name>
-   ```
-5. Log each removal to the audit log (note which signal triggered it):
-   ```
-   echo "<ISO timestamp> MANUAL <repo_name> <branch> removed (merged: <integrated|PR #N>)" >> ~/.local/share/wt-prune/history.log
-   ```
+Only delete a branch when it is merged. Every other removal keeps the local branch. Never pass `-f`, so wt refuses a worktree with uncommitted changes. Removing a clean worktree loses nothing.
 
-Report what was removed per repo before moving to Phase 2.
+For each clean worktree with a branch:
 
-## Phase 2: Stale Unmerged Worktrees (interactive)
+| Condition | Command | Log reason |
+|---|---|---|
+| `display.state == "integrated"` or PR `MERGED` | `wt remove -y --foreground -D -C <repo> <branch>` | `merged` / `PR #N merged` |
+| PR `CLOSED` | `wt remove -y --foreground --no-delete-branch -C <repo> <branch>` | `PR #N closed` |
+| no upstream and last commit older than 7 days | `wt remove -y --foreground --no-delete-branch -C <repo> <branch>` | `orphan <N>d` |
 
-For each repo in scope:
+Log each: `echo "<ISO timestamp> MANUAL <repo_name> <branch> removed (<reason>)" >> ~/.local/share/wt-prune/history.log`
 
-1. From the same JSON output, identify entries where:
-   - `main_state` is NOT `"integrated"` and NOT `"is_main"`
-   - `is_main` is `false`
-   - The entry was NOT already removed in Phase 1 (i.e. its PR is not `MERGED`). These will be the CLOSED, no-PR, or genuinely-unmerged worktrees.
-   - The commit timestamp is older than 7 days (compare `commit.timestamp` against current epoch minus 604800)
-2. **Skip any entry whose worktree path basename ends with `.pr-review`** (the legacy unnumbered slot, which intentionally holds old branches between reviews). Per-PR slots matching `*.pr-review-<digits>` are NOT skipped: stale ones surface in the interactive prompt like any other unmerged worktree.
-3. For each stale unmerged worktree, present:
-   - Branch name
-   - Age (calculated from `commit.timestamp`)
-   - Working tree state (dirty/clean from `working_tree` fields)
-   - Whether a GitHub PR exists: `gh pr view <branch> --repo <org/repo> --json state,url 2>/dev/null`
-4. Ask the user: "Remove this worktree? The branch has unmerged commits and will be deleted. [y/N]"
-5. If confirmed, run: `wt remove -f -D -y -C <repo_path> <branch_name>`
-6. Log: `echo "<ISO timestamp> MANUAL <repo_name> <branch> removed (unmerged, user confirmed)" >> ~/.local/share/wt-prune/history.log`
+Report what was removed per repo before Phase 2.
 
-Worktrees younger than 7 days are skipped silently.
+## Phase 2: Stuck Worktrees (interactive)
+
+Candidates: everything not removed in Phase 1 whose last commit is older than 7 days, including dirty worktrees, open-PR worktrees, pushed-but-no-PR branches and detached HEADs. Start with anything listed in the aging report above.
+
+For each, show branch, age, dirty/clean (and for dirty ones, `git -C <path> status --short` so the user can see what would be lost), upstream ahead count, and PR state/URL. Then ask what to do:
+- **Remove, keep branch**: `wt remove -y --foreground --no-delete-branch -C <repo> <branch>`. Only offered for clean worktrees.
+- **Remove and delete branch**: `wt remove -y --foreground -D -C <repo> <branch>`, adding `-f` only when the user explicitly confirms discarding uncommitted changes.
+- **Keep**
+
+Detached HEAD worktrees: remove with `git -C <repo> worktree remove <path>` (add `--force` only on explicit confirmation).
+
+Log each removal with reason `user confirmed`.
 
 ## Phase 3: Summary
 
-After both phases, print a summary table:
+Print one line per repo with merged / closed / orphan / user-removed / kept counts, skipping repos with nothing to report.
 
-```
-Worktree Prune Summary
-======================
-app:                       2 merged removed, 0 unmerged removed, 1 skipped (active)
-k-repo:                    3 merged removed, 1 unmerged removed, 2 skipped (active)
-fender:                    0 merged removed, 0 unmerged removed, 0 skipped
-infrastructure-deployment: 1 merged removed, 0 unmerged removed, 0 skipped
-```
-
-## Notes
-
-- Always ensure `~/.local/share/wt-prune/` exists before writing: `mkdir -p ~/.local/share/wt-prune`
-- The `gh pr view` check requires knowing the GitHub org/repo. Derive it from `git remote get-url origin` for each repo. Both phases use this; fetch each worktree's PR state once in Phase 1 and reuse it in Phase 2 rather than calling `gh` twice per branch.
-- Detached HEAD worktrees (branch is null in JSON) should be included in Phase 2 as stale candidates. Use the worktree path for removal instead of branch name.
+Always `mkdir -p ~/.local/share/wt-prune` before writing the log.

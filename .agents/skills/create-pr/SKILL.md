@@ -1,6 +1,6 @@
 ---
 name: create-pr
-version: 1.2.0
+version: 1.4.0
 description: This skill should be used when a slash command needs to create a pull request, or when autonomously deciding to "create a PR", "open a pull request", "create a draft PR", "submit for review", or "send this for review". It must also be loaded before running any `gh pr create` command as part of a larger workflow, including after completing implementation, executing plans, or wrapping up branch work. All PRs must be created as drafts with short, natural descriptions. Even when PR creation feels like the final step of a bigger task, this skill defines critical rules for draft mode, ticket linking, preflight checks, and description formatting that must be followed.
 ---
 
@@ -52,12 +52,16 @@ If any check produces fixes, stage and commit them (using the `git-commit` skill
 1. Check if `.github/CODEOWNERS` exists in the repo. If not, skip entirely.
 2. Identify files added on the branch: `git diff --diff-filter=A --name-only main...HEAD` (fall back to `master`).
 3. For each added file, check whether its path is covered by an existing CODEOWNERS pattern. If a global `*` pattern exists that maps to an appropriate team, all files are covered.
-4. If uncovered files exist: add CODEOWNERS entries with `@klaviyo/amplify-cs` as the default team. Stage and commit.
+4. If uncovered files exist: add CODEOWNERS entries using the team the repo's existing entries or a global `*` pattern already use for similar paths; if none is evident, ask the user. Stage and commit.
 5. Only ask the user (via AskUserQuestion) if the team assignment is genuinely ambiguous (e.g., files span multiple obvious team boundaries).
 
-## Step 3: Simplify Pass
+## Step 3: Requirements Check
 
-Before creating the PR, invoke `/pr:simplify`. It gut-checks the diff size against the plan or title, runs independent simplicity reviews, applies the cuts they agree on, and commits them. Wait for it to finish (including any disagreements it asks the user about) before proceeding.
+Before simplifying, invoke `/pr:verify` to vet the diff against the ticket's problem statement, definition of done and acceptance criteria. Skip it only when there is no ticket and no plan or spec (and in repos with `.claude/local/skip-ticket`). Close any Partial or Missing gaps it reports (fix the code, or ask the user whether to drop the requirement), then continue. Carry its post-merge validation items and any dropped requirement into the PR description in Step 7, in one line each.
+
+## Step 3b: Simplify Pass
+
+After the requirements check, invoke `/pr:simplify`. It gut-checks the diff size against the plan or title, runs independent simplicity reviews, applies the cuts they agree on, and commits them. Wait for it to finish (including any disagreements it asks the user about) before proceeding. If it changed behavior, re-run `/pr:verify` once.
 
 ## Step 4: Verify Branch Status
 
@@ -82,8 +86,8 @@ Otherwise:
 4. If auto-find returns "none" or no match, ask the user to provide a ticket identifier manually. Accept "none" if they confirm.
 5. Place the ticket link at the **beginning** of the PR description using Linear's trigger phrase.
 6. Format the ticket line as one of:
-   - `Closes https://linear.app/klaviyo/issue/{TICKET-ID}` when this PR completes the ticket and no follow-up PRs are expected.
-   - `Part of https://linear.app/klaviyo/issue/{TICKET-ID}` when this PR is one PR in a sequence for the ticket, or when follow-up PRs are expected.
+   - `Closes {TICKET-URL}` when this PR completes the ticket and no follow-up PRs are expected.
+   - `Part of {TICKET-URL}` when this PR is one PR in a sequence for the ticket, or when follow-up PRs are expected.
 7. Default to `Part of` if the PR is clearly a phase, migration step, scaffold, partial implementation, or otherwise does not finish the whole ticket.
 8. If unsure whether the PR completes the ticket, ask the user whether to use `Closes` or `Part of`.
 9. If the user confirmed "none", proceed without a ticket link.
@@ -105,12 +109,41 @@ Write a short, natural paragraph (2-4 sentences) explaining **why** the change e
 
 **Follow the repo's PR template structure if one exists.** When no template is present, the description is just the Linear trigger line from Step 6 (`Closes ...` or `Part of ...`) followed by the paragraph. If a template has a Linear, ticket, issue, or description field, put the trigger line there so Linear can auto-link it.
 
+## Step 7b: Codex Concision Pass
+
+Every drafted or rewritten PR description gets a Codex tightening pass before it is posted. Do not skip it because the draft already looks short.
+
+1. Write the draft title and body to `<scratchpad>/pr-draft.md`.
+2. Write a brief to `<scratchpad>/pr-concise-brief.md`:
+
+   ```
+   <task>
+   Make this PR description more concise. Do not edit, commit, or push anything.
+   Draft: <scratchpad>/pr-draft.md. Diff for fact-checking: git diff origin/<base>...HEAD.
+   Cut every sentence a reviewer could infer from the diff, plus hedging, filler, and restated context. Keep the why, non-obvious decisions, risks, and anything a reviewer must act on.
+   Keep verbatim: the Linear trigger line, template headers and fields, links, and attribution lines.
+   No em dashes. Plain, natural tone.
+   </task>
+   <structured_output_contract>
+   Return only the revised title and body, nothing else.
+   </structured_output_contract>
+   <grounding_rules>Do not add claims that are not in the draft or the diff.</grounding_rules>
+   ```
+
+3. Run it in the foreground from the repo (Bash timeout 600000):
+
+   ```
+   node "$(ls -d ~/.claude/plugins/cache/openai-codex/codex/*/ | tail -1)scripts/codex-companion.mjs" task --prompt-file <scratchpad>/pr-concise-brief.md > <scratchpad>/pr-concise-out.txt 2>&1
+   ```
+
+4. Use Codex's version from the tail of the output file. Check that it kept the trigger line and template fields, and that it dropped nothing a reviewer needs; restore anything it lost.
+5. If Codex fails (exit 137, revoked token, no usable output), tell the user, then tighten the draft yourself against the same brief. Never post silently without the pass.
+
 ## Step 8: Create the PR
 
 Use `CREATE_PR_SKILL=1 gh pr create --draft` to create a draft PR. The prefix is required: a hook blocks `gh pr create` without it so PRs can't skip this workflow.
 - Set the base branch to `main` or `master` (whichever exists)
 - Use the generated title and description
-- If the repo has a `reca-babysit` label (`gh label list --search reca-babysit --json name -q '.[].name' | grep -qx reca-babysit`), pass `--label reca-babysit` so Reca fixes CI failures and addresses Bugbot/CodeRabbit comments.
 
 After the PR is created, inform the user with the full PR URL (see Guidelines below on how to display it).
 
@@ -121,4 +154,4 @@ After the PR is created, inform the user with the full PR URL (see Guidelines be
 - Always create as draft — the user can mark ready when appropriate
 - Always attempt to find a ticket via auto-find before asking manually. Accept "none" only as an explicit user override
 - Follow the repository's PR template if it exists
-- **Always display the full PR URL as the visible text**, whether as plain text or as a hyperlink whose anchor text is the URL itself (e.g. `https://github.com/klaviyo/k-repo/pull/46137`, linked or not). Never hide the URL behind a bare `#46137` reference or any other anchor text that isn't the URL. This applies to the initial "PR created" message and to every later summary in the session that mentions this PR, including post-compaction summaries: the full URL must always be visible somewhere in the text so it can be copied straight out of the terminal.
+- **Always display the full PR URL as the visible text**, whether as plain text or as a hyperlink whose anchor text is the URL itself (e.g. `https://github.com/<org>/<repo>/pull/123`, linked or not). Never hide the URL behind a bare `#123` reference or any other anchor text that isn't the URL. This applies to the initial "PR created" message and to every later summary in the session that mentions this PR, including post-compaction summaries: the full URL must always be visible somewhere in the text so it can be copied straight out of the terminal.

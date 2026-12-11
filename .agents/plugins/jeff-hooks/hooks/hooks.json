@@ -1,0 +1,64 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.agents/scripts/backup-config.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/tmux-mux-nudge.sh",
+            "if": "Bash(tmux *)",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/gh-publish-guard.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__plugin_github_github__pull_request_review_write|mcp__plugin_github_github__update_pull_request|mcp__plugin_github_github__create_pull_request|mcp__plugin_github_github__add_issue_comment|mcp__plugin_github_github__add_reply_to_pull_request_comment",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/gh-publish-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=~/.claude/scripts/local-session-hook.sh; [ -f \"$f\" ] || exit 0; exec bash \"$f\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=~/.claude/scripts/local-session-hook.sh; [ -f \"$f\" ] || exit 0; exec bash \"$f\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

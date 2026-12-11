@@ -1,6 +1,6 @@
 ---
 name: git-push
-version: 1.0.0
+version: 1.1.0
 description: This skill should be used when a slash command needs to push code to remote, or when autonomously deciding to "push changes", "push to remote", "push code", or "update the remote branch". It must also be loaded before running any `git push` command as part of a larger workflow, including after committing, preparing to create a PR, or finishing up branch work. Even when pushing feels like a quick step between commit and PR creation, this skill defines commit squashing, remote tracking, and PR description update rules that must be followed.
 ---
 
@@ -82,11 +82,12 @@ When proceeding with the update:
 1. Check if a Skill named `formatting-prs` exists and apply its guidance
 2. Draft an updated description, a short paragraph (2-4 sentences) explaining **why** the change exists and any non-obvious decisions. Do not include file lists, change statistics, test counts, or bullet-point inventories of what changed.
 3. Preserve any existing Linear trigger line. If a linked Linear ticket is present but the body lacks a trigger line, add one at the beginning or in the template's Linear/ticket field:
-   - `Closes https://linear.app/klaviyo/issue/{TICKET-ID}` when this PR completes the ticket and no follow-up PRs are expected.
-   - `Part of https://linear.app/klaviyo/issue/{TICKET-ID}` when this PR is one PR in a sequence for the ticket, or when follow-up PRs are expected.
+   - `Closes {TICKET-URL}` when this PR completes the ticket and no follow-up PRs are expected.
+   - `Part of {TICKET-URL}` when this PR is one PR in a sequence for the ticket, or when follow-up PRs are expected.
    - Default to `Part of` for phased or partial work. Ask the user if unsure whether the PR completes the ticket.
-4. Use `gh pr edit <number> --body "..."` to update
-5. Inform the user what was changed and why
+4. Run the Codex concision pass from the `create-pr` skill (Step 7b) on the draft before posting.
+5. Use `gh pr edit <number> --body "..."` to update
+6. Inform the user what was changed and why
 
 If no update is needed, briefly confirm the PR description is still accurate.
 

@@ -9,7 +9,6 @@ drafts/
 # Track project meta files
 !.gitignore
 !README.md
-!CLAUDE.md
 !AGENTS.md
 !.claude/
 !.claude/settings.json
@@ -20,7 +19,9 @@ drafts/
 !map/
 !map/**
 
-# Track specs, plans, research, and prompts
+# Track docs, specs, plans, research, and prompts
+!docs/
+!docs/**
 !specs/
 !specs/**
 !plans/
@@ -34,5 +35,4 @@ drafts/
 !*.md
 
 # Personal local overrides stay ignored even though *.md is tracked above
-CLAUDE.local.md
 AGENTS.local.md

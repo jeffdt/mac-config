@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Condense a Claude Code session transcript (JSONL) into readable text for /distill.
+
+usage: distill-transcript [PATH] [--max-result N] [--self-test]
+
+With no PATH, reads ~/.claude/projects/*/$CLAUDE_CODE_SESSION_ID.jsonl.
+Exits 2 if the transcript cannot be found.
+"""
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+
+ERROR_MIN = 2000
+COMPACT_PREVIEW = 300
+AGENT_MESSAGE = "Another Claude session sent a message"
+
+
+def find_transcript(session_id, projects_root):
+    """Return the transcript for session_id under any project dir, or None."""
+    if not session_id:
+        return None
+    return next(iter(sorted(projects_root.glob(f"*/{session_id}.jsonl"))), None)
+
+
+def clip(text, limit):
+    """Truncate text to limit chars, noting how many were dropped."""
+    text = text.strip()
+    return text if len(text) <= limit else f"{text[:limit]} [+{len(text) - limit} chars]"
+
+
+def text_of(value):
+    """Coerce a possibly-null or non-string field to stripped text."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def result_text(content):
+    """Flatten tool_result or message content, which is a string or a list of blocks."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(text_of(b.get("text")) or f"[{b.get('type')}]" for b in content if isinstance(b, dict))
+    return ""
+
+
+def condense(lines, max_result=400):
+    """Yield one readable line per conversational block, skipping metadata and sidechains."""
+    for raw in lines:
+        try:
+            rec = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(rec, dict) or rec.get("isSidechain"):
+            continue
+        attachment = rec.get("attachment")
+        # Messages typed while a turn is running are stored only as queued_command attachments.
+        if rec.get("type") == "attachment" and isinstance(attachment, dict) and attachment.get("type") == "queued_command":
+            yield f"USER (queued): {text_of(attachment.get('prompt'))}"
+            continue
+        if rec.get("type") not in ("user", "assistant"):
+            continue
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        # isMeta marks harness-injected text (skill bodies, reminders); keep only agent hand-backs.
+        if rec.get("isMeta"):
+            text = result_text(content)
+            if AGENT_MESSAGE in text:
+                yield f"AGENT MESSAGE: {clip(text[text.index(AGENT_MESSAGE):], max(max_result, ERROR_MIN))}"
+            continue
+        if rec.get("isCompactSummary"):
+            yield f"=== COMPACTED: {clip(result_text(content), COMPACT_PREVIEW)} ==="
+            continue
+        speaker = "USER" if rec["type"] == "user" else "ASSISTANT"
+        if isinstance(content, str):
+            yield f"{speaker}: {content.strip()}"
+            continue
+        for block in content if isinstance(content, list) else []:
+            kind = block.get("type") if isinstance(block, dict) else None
+            if kind == "text" and text_of(block.get("text")):
+                yield f"{speaker}: {text_of(block.get('text'))}"
+            elif kind == "thinking" and text_of(block.get("thinking")):
+                yield f"THINKING: {text_of(block.get('thinking'))}"
+            elif kind == "tool_use":
+                yield f"TOOL {block.get('name')}: {clip(json.dumps(block.get('input'), ensure_ascii=False), max_result)}"
+            elif kind == "tool_result":
+                text = result_text(block.get("content"))
+                if block.get("is_error"):
+                    yield f"ERROR: {clip(text, max(max_result, ERROR_MIN))}"
+                else:
+                    yield f"RESULT: {clip(text, max_result)}"
+
+
+def self_test():
+    """Assert condense() and find_transcript() behave on a small fixture."""
+    rec = lambda **kw: json.dumps(kw)
+    lines = [
+        rec(type="user", message={"role": "user", "content": "hi"}),
+        rec(type="assistant", message={"role": "assistant", "content": [
+            {"type": "thinking", "thinking": "hmm"},
+            {"type": "text", "text": "ok"},
+            {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}},
+        ]}),
+        rec(type="user", message={"role": "user", "content": [
+            {"type": "tool_result", "content": "x" * 1000}]}),
+        rec(type="user", message={"role": "user", "content": [
+            {"type": "tool_result", "is_error": True, "content": [{"type": "text", "text": "boom"}]}]}),
+        rec(type="user", isSidechain=True, message={"role": "user", "content": "SIDECHAIN"}),
+        rec(type="user", isMeta=True, message={"role": "user", "content": [{"type": "text", "text": "INJECTED"}]}),
+        rec(type="user", isMeta=True, message={"role": "user", "content": [
+            {"type": "text", "text": "<r/>\nAnother Claude session sent a message: FINDING"}]}),
+        rec(type="attachment", attachment={"type": "queued_command", "prompt": "no, use make"}),
+        "not json",
+        "[1, 2]",
+        rec(type="user", message="bare string"),
+        rec(type="assistant", message={"content": [{"type": "text", "text": None}, {"type": "thinking", "thinking": 5}, "junk"]}),
+        rec(type="user", message={"content": [{"type": "tool_result", "content": [{"type": "text", "text": None}]}]}),
+        rec(type="attachment", attachment={"x": 1}),
+        rec(type="user", isCompactSummary=True, message={"role": "user", "content": "summary of earlier"}),
+    ]
+    out = list(condense(lines, max_result=400))
+    assert "USER: hi" in out, out
+    assert "THINKING: hmm" in out and "ASSISTANT: ok" in out, out
+    tool = [l for l in out if l.startswith("TOOL Bash:")]
+    assert tool and "ls" in tool[0], out
+    result = [l for l in out if l.startswith("RESULT: ")]
+    assert result and "[+600 chars]" in result[0], out
+    assert "ERROR: boom" in out, out
+    assert not any("SIDECHAIN" in l for l in out), out
+    assert not any("INJECTED" in l for l in out), out
+    assert any(l.startswith("=== COMPACTED:") for l in out), out
+    assert any(l.startswith("AGENT MESSAGE:") and "FINDING" in l for l in out), out
+    assert "USER (queued): no, use make" in out, out
+
+    with tempfile.TemporaryDirectory() as root:
+        (Path(root) / "a").mkdir()
+        target = Path(root) / "a" / "S.jsonl"
+        target.write_text("")
+        assert find_transcript("S", Path(root)) == target
+        assert find_transcript("missing", Path(root)) is None
+    print("ok")
+
+
+def main():
+    """Parse args, locate the transcript, and print the condensed form."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("path", nargs="?")
+    parser.add_argument("--max-result", type=int, default=400)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    path = Path(args.path) if args.path else find_transcript(
+        os.environ.get("CLAUDE_CODE_SESSION_ID", ""), Path.home() / ".claude" / "projects")
+    if not path or not path.is_file():
+        print("distill-transcript: transcript not found (pass a path or set CLAUDE_CODE_SESSION_ID)", file=sys.stderr)
+        return 2
+    with path.open(encoding="utf-8", errors="replace") as f:
+        for line in condense(f, args.max_result):
+            print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

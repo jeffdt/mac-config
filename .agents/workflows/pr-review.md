@@ -8,6 +8,6 @@ claude_allowed_tools: "Skill, Bash, Read, Grep, Glob, Task, AskUserQuestion, mcp
 
 ## Instructions
 
-Apply the `reviewing-prs` skill in this main conversation. Treat a user-supplied argument as the PR number or URL. If no argument is supplied, resolve the PR from the current branch as directed by the skill.
+Apply the `reviewing-prs` skill in this main conversation. Treat a user-supplied argument as the PR number or URL, a base ref for local mode, `--since <sha>` for a delta review of the commits since that sha, or `skip <reviewer>` to leave a reviewer out. If no argument is supplied, resolve the PR from the current branch as directed by the skill.
 
 Do not launch a `pr-review` agent. The main conversation must directly launch any specialized reviewer Tasks so the task hierarchy never exceeds two layers.

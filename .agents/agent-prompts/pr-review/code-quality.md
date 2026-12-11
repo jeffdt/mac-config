@@ -68,8 +68,5 @@ Do NOT review: security vulnerabilities, performance/scalability, or architectur
 ### Suggestions
 - **[brief title]** — `file:line` — [description]
 
-### Strengths
-- [positive observations — clean naming, good test design, intentional code]
-
 ### Summary
 [1-2 sentences on overall code quality and test coverage]

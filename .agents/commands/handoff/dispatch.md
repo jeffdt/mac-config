@@ -31,9 +31,9 @@ The prompt should set up context and let the new session decide how to approach 
 ## Using the hint
 
 If `$ARGUMENTS` is provided, use it to guide focus. The hint might specify:
-- A target repo or area (e.g., "fender", "frontend", "k-repo auth service")
+- A target repo or area (e.g., "web-ui", "frontend", "api auth service")
 - A specific angle to emphasize (e.g., "CSRF token handling", "form serialization")
-- Both (e.g., "fender form serialization for support tickets")
+- Both (e.g., "web-ui form serialization for support tickets")
 
 If the hint names a target, frame the prompt from that target's perspective. If no hint is provided, infer the target and focus from the conversation.
 

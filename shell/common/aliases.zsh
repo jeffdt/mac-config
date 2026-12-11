@@ -1,5 +1,9 @@
 # Claude Code aliases
 alias c='claude'
+alias claudes='claude --model sonnet'
+alias claudeo='claude --model opus'
+alias claudef='claude --model fable'
+alias claudeh='claude --model haiku'
 alias c1='claude -p --model haiku  --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # fastest
 alias c2='claude -p --model sonnet --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # balanced
 alias c3='claude -p --model opus   --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # most capable

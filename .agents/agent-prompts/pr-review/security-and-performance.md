@@ -92,8 +92,5 @@ Assess the following and include in your output:
 - **Sensitivity**: [Low / Elevated / High / Critical] — [domains touched]
 - **Reversibility**: [Easy / Moderate / Difficult] — [brief reason]
 
-### Strengths
-- [positive observations — good security practices, solid performance patterns]
-
 ### Summary
 [1-2 sentences on security posture and performance characteristics]

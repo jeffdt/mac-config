@@ -13,10 +13,10 @@ Synthesize the current conversation into a concise project note.
 
 ## Step 1: Detect Project
 
-Run `pwd` to check if the cwd is under `~/Klaviyo/projects/<project>/`.
+Run `pwd` to check if the cwd is under `~/p/<project>/`.
 
 - **If yes**: Extract the project name from the path. Announce it and proceed.
-- **If no**: Run `ls ~/Klaviyo/projects/` to list available projects. Infer which project best matches the conversation context (topics, repos, terminology). Present via `AskUserQuestion` with your best guess as recommended, plus other plausible options and "Other".
+- **If no**: Run `ls ~/p/` to list available projects. Infer which project best matches the conversation context (topics, repos, terminology). Present via `AskUserQuestion` with your best guess as recommended, plus other plausible options and "Other".
 
 ## Step 2: Synthesize
 
@@ -45,7 +45,7 @@ Ask via `AskUserQuestion` with the recommended title, 1-2 alternatives, and "Oth
 
 ## Step 4: Check for Collisions
 
-Check if `~/Klaviyo/projects/<project>/<title>.md` already exists.
+Check if `~/p/<project>/<title>.md` already exists.
 
 If so, ask via `AskUserQuestion`:
 - "Append to existing note"
@@ -56,7 +56,7 @@ If so, ask via `AskUserQuestion`:
 
 Get today's date: `date +%Y-%m-%d`
 
-Write to `~/Klaviyo/projects/<project>/<title>.md`:
+Write to `~/p/<project>/<title>.md`:
 
 ```markdown
 ---

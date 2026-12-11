@@ -354,17 +354,19 @@ When the user selects "Leave a comment":
 2. **Infer the target from context.** Do NOT ask the user where to post. Instead:
    - Read the comment text and match it against the chunk's diff to determine the most relevant file and line.
    - Choose the line where the issue is most actionable for the author (where the fix should go, not where the symptom appears).
-   - If the comment doesn't map to a specific line, treat it as a general PR comment.
+   - If the comment doesn't map to a specific line but is about one file, make it a file-level comment on that file. If it fits no file, it is a review summary (see step 4).
 
 3. **Confirm before posting.** Present your inferred target in conversation output:
    - Line-level: "I'll post this on `path/to/file.py` line N. OK?"
-   - General: "I'll post this as a general PR comment. OK?"
+   - File-level: "I'll add this to the pending review on `path/to/file.py` (whole file). OK?"
+   - Summary: "I'll keep this as the review summary for when you finish the review. OK?"
    - Use AskUserQuestion with options: **Post it** / **Change target** (free-text: specify file and line) / **Cancel**
    - If the user selects "Change target", use their specified file/line instead.
 
 4. Post the comment:
    - **Line-level:** Use MCP `mcp__plugin_github_github__pull_request_review_write` with `method: create` and NO `event` field to start a pending review if one hasn't been started yet. Then use MCP `mcp__plugin_github_github__add_comment_to_pending_review` with the file path, line number, and comment body. Each comment is saved to GitHub as soon as it's added — it does not need the review to be submitted in order to exist. The pending review accumulates comments across chunks and is handed off in Phase 4, which by default means leaving it unsubmitted.
-   - **General:** `gh pr comment {number} --body "{comment}" --repo {owner/repo}`
+   - **File-level:** Same as line-level, but call `add_comment_to_pending_review` with `subjectType: "FILE"` and no line.
+   - **Summary:** If no pending review exists yet, create it with this text as `body` (still no `event`). Otherwise hold the text and give it back in the Phase 4 hand-off for the "Finish your review" box. Never post it with `gh pr comment` or `add_issue_comment`: a general comment publishes at once, outside the review.
 
    **Do NOT also copy the comment to the clipboard.** Posting to the PR is the action; clipboard copy is redundant. Only `pbcopy` the comment if the user explicitly asks for it.
 

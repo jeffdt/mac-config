@@ -4,6 +4,8 @@ allowed-tools: Task, AskUserQuestion, Read
 argument-hint: "[hint — numbered refs like '1 2 4', plain text like 'rate limiting', or empty]"
 ---
 
+`<team>` below is the default Linear team from `~/.agents/local/references/linear.md`; if that file is missing, ask the user which team to use.
+
 # Ticket Capture
 
 Create Linear tickets from the current conversation context, following the `creating-tickets` skill standards.
@@ -44,7 +46,7 @@ Launch a **single Task subagent** to infer the right project, milestone, and lab
 ```
 You are identifying the correct Linear project, milestone, and labels for new tickets. Use the mcp__plugin_linear_linear__list_projects, mcp__plugin_linear_linear__list_milestones, and mcp__plugin_linear_linear__list_issues tools.
 
-Team: AMPSS
+Team: <team>
 
 Drafted tickets:
 <include titles and brief descriptions>
@@ -53,7 +55,7 @@ Conversation context clues:
 <include any project/feature/initiative names mentioned in conversation, plus the current git branch name if available>
 
 Instructions:
-1. Call list_projects with team: "AMPSS" to get all projects
+1. Call list_projects with team: "<team>" to get all projects
 2. Match drafted ticket topics against project names/descriptions. Consider conversation context and branch name as signals.
 3. If a project is confidently matched, call list_milestones filtered to that project to find any active milestone
 4. Call list_issues with project and team filters, limit: 15, to find recent tickets in the matched project. Collect their labels with frequency counts.
@@ -78,7 +80,7 @@ If parent discovery is requested, launch a **single Task subagent** to search:
 ```
 You are searching Linear for potential parent tickets. Use the mcp__plugin_linear_linear__list_issues tool.
 
-Team: AMPSS
+Team: <team>
 
 For each drafted ticket below, infer 1-2 broad keyword chunks from its domain/area and search for potential parent issues.
 
@@ -86,7 +88,7 @@ Drafted tickets:
 <include titles and brief descriptions>
 
 Instructions:
-1. For each keyword chunk, call list_issues with team: "AMPSS", query: "<keyword>", limit: 10
+1. For each keyword chunk, call list_issues with team: "<team>", query: "<keyword>", limit: 10
 2. Look for epic-style or parent-level issues that the drafted tickets could logically nest under
 3. For each candidate parent, note: identifier, title, state, and any existing child count if visible
 4. Return candidates grouped by which drafted ticket(s) they could parent
@@ -119,7 +121,7 @@ You are checking for label patterns on sibling tickets. Use mcp__plugin_linear_l
 Parent ticket: <identifier>
 
 Instructions:
-1. Call list_issues with parentId: "<identifier>", team: "AMPSS", limit: 20
+1. Call list_issues with parentId: "<identifier>", team: "<team>", limit: 20
 2. Collect all labels used across sibling issues
 3. Return label names with frequency counts, sorted by most common
 ```
@@ -133,7 +135,7 @@ Call `mcp__plugin_linear_linear__save_issue` **directly in the main conversation
 For each approved ticket, in order:
 
 1. Call `mcp__plugin_linear_linear__save_issue` with:
-   - `title`, `team: "AMPSS"`, `description` (markdown), `priority: 3`
+   - `title`, `team: "<team>"`, `description` (markdown), `priority: 3`
    - `state: "Triage"` and `assignee: null` — both required, do not omit or rely on defaults
    - `parent`, `labels`, `project`, `milestone`, `estimate` per the approved preview (omit fields that are null/none)
 
@@ -147,9 +149,9 @@ Capture the returned identifier, title, and URL for Step 7.
 ## Step 7: Report
 
 For each created ticket, display the identifier as a markdown hyperlink so the user can cmd+click to open it:
-- **[AMPSS-123](https://linear.app/...)**: Title (Ready, Normal)
+- **[PROJ-123](https://linear.app/...)**: Title (Ready, Normal)
   - Project: Project Name / Milestone Name
-  - Parent: AMPSS-100 (if applicable)
+  - Parent: PROJ-100 (if applicable)
   - Labels: label1, label2 (if applicable)
   - Estimate: 3 pts (if included)
   - Spec doc: linked (if created)

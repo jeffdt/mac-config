@@ -8,6 +8,8 @@
 # Guarded:
 #   - pull_request_review_write   method=submit_pending, or method=create with
 #                                 an `event` (APPROVE/REQUEST_CHANGES/COMMENT)
+#   - add_issue_comment           general PR/issue comment, outside any review
+#   - add_reply_to_pull_request_comment  publishes a thread reply immediately
 #   - update_pull_request         draft=false (flips to ready), or reviewers=[...]
 #   - create_pull_request         draft not true (INVERTED: fires on absence),
 #                                 or reviewers=[...]
@@ -25,9 +27,9 @@
 
 set -uo pipefail
 
-# Machine-local opt-out. This script and its settings.json registration are both
-# synced via the ~/.claude dotfiles repo, so the guard is on by default on every
-# machine. To silence it on a personal machine:
+# Registered by the local jeff-hooks plugin (~/.agents/plugins/jeff-hooks), not
+# settings.json, because a managed security agent rewrites the PreToolUse list
+# there. Machine-local opt-out:
 #
 #     touch ~/.claude/.gh-guard-off
 #
@@ -58,6 +60,14 @@ case "$tool" in
     if [[ "$method" == "submit_pending" || -n "$event" ]]; then
       ask "This PUBLISHES a PR review (method=${method:-none}, event=${event:-none}) and notifies the author and subscribers. Jeff publishes reviews himself — leave the review pending unless he explicitly approved submitting it."
     fi
+    ;;
+
+  *add_issue_comment)
+    ask "This posts a GENERAL comment on the PR/issue, outside any review, and notifies everyone watching it. Comments on a PR Jeff is reviewing belong in the pending review (add_comment_to_pending_review) unless he explicitly asked for a general comment."
+    ;;
+
+  *add_reply_to_pull_request_comment)
+    ask "This publishes a thread reply IMMEDIATELY, outside any pending review, and notifies the thread. Confirm Jeff explicitly asked to reply now."
     ;;
 
   *update_pull_request)

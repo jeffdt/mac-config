@@ -4,6 +4,8 @@ allowed-tools: Task
 argument-hint: [hint]
 ---
 
+`<team>` below is the default Linear team from `~/.agents/local/references/linear.md`; if that file is missing, ask the user which team to use.
+
 ## Pre-computed Context
 
 - Current branch: !`git branch --show-current`
@@ -26,7 +28,7 @@ Linear's `query` parameter searches title and description but is **not fuzzy** �
 
 ### Keyword search mode (with arguments)
 
-The team defaults to **AMPSS** unless context suggests otherwise.
+The team defaults to `<team>` unless context suggests otherwise.
 
 #### Deriving search terms
 
@@ -41,22 +43,22 @@ Launch a **single Task subagent** (`subagent_type: "general-purpose"`) with this
 ~~~
 You are searching Linear for a ticket. Use the mcp__plugin_linear_linear__list_issues tool.
 
-Team: AMPSS
+Team: <team>
 Keywords to try (in order): <list the 1-2 word keyword chunks>
 
 Instructions:
 1. For each keyword chunk, call mcp__plugin_linear_linear__list_issues with:
-   - team: "AMPSS"
+   - team: "<team>"
    - query: "<keyword>"
    - limit: 10
    Stop early if you find a clear match.
 
 2. If no results from keyword searches, try a broader search:
-   - team: "AMPSS" with no query, limit: 50, orderBy: "updatedAt"
+   - team: "<team>" with no query, limit: 50, orderBy: "updatedAt"
    - Scan titles for relevance to the original topic.
 
 3. For each candidate issue, note:
-   - Identifier (e.g., AMPSS-123)
+   - Identifier (e.g., PROJ-123)
    - Title
    - State (status)
    - Priority
@@ -70,7 +72,7 @@ Instructions:
 
 Present results as a concise list:
 
-- **AMPSS-123**: Title here (Status, Priority)
+- **PROJ-123**: Title here (Status, Priority)
   Brief description summary
 
 If multiple candidates match, present the top 3-5 and ask which one the user meant. If exactly one strong match, highlight it.
@@ -85,7 +87,7 @@ Derive the relevant ticket from the pre-computed git context and conversation.
 
 Process signals in priority order:
 
-1. **Ticket ID in branch name** (highest signal): If the branch name contains a Linear ticket pattern (e.g., `AMPSS-123`, `DATA-456`), extract it directly. Skip keyword search — go straight to a direct lookup via the subagent.
+1. **Ticket ID in branch name** (highest signal): If the branch name contains a Linear ticket pattern (e.g., `PROJ-123`, `DATA-456`), extract it directly. Skip keyword search — go straight to a direct lookup via the subagent.
 
 2. **Branch name keywords**: Strip the `jeffdt/` prefix. Handle both `jeffdt/domain/brief-id` and `jeffdt/domain-brief-id` formats. Split on `/`, `-`, `_`. Drop common filler words (add, fix, update, remove, refactor, service, system, module). Example: `jeffdt/insights/cache-ttl` → `insights`, `cache`, `ttl`.
 
@@ -124,24 +126,24 @@ For **keyword** searches:
 ~~~
 You are searching Linear for a ticket related to the current branch's work. Use the mcp__plugin_linear_linear__list_issues tool.
 
-Team: AMPSS
+Team: <team>
 Keywords to try (in order): <list the 1-2 word keyword chunks>
 
 Instructions:
 1. For each keyword chunk, call mcp__plugin_linear_linear__list_issues with:
-   - team: "AMPSS"
+   - team: "<team>"
    - query: "<keyword>"
    - limit: 10
    Stop early if you find a clear match.
 
 2. If no results from keyword searches, try a broader search:
-   - team: "AMPSS" with no query, limit: 50, orderBy: "updatedAt"
+   - team: "<team>" with no query, limit: 50, orderBy: "updatedAt"
    - Scan titles for relevance to the keywords.
 
 3. Filter out tickets in Done or Cancelled states.
 
 4. For each candidate issue, note:
-   - Identifier (e.g., AMPSS-123)
+   - Identifier (e.g., PROJ-123)
    - Title
    - State (status)
    - Priority
@@ -155,11 +157,11 @@ Instructions:
 
 Based on the subagent's results:
 
-- **Direct match** (ticket ID from branch name or commits, confirmed in Linear): Use it silently — just state "Linking `AMPSS-123: Title`" and proceed. No confirmation needed.
-- **High confidence** (single strong keyword match — title overlaps with branch keywords, active state): If invoked by another command (e.g., `/gcpr`, `/pr:draft`), use silently. If invoked standalone, confirm with "Found `AMPSS-123: Title`. Is this the right ticket? (Y/n)".
+- **Direct match** (ticket ID from branch name or commits, confirmed in Linear): Use it silently — just state "Linking `PROJ-123: Title`" and proceed. No confirmation needed.
+- **High confidence** (single strong keyword match — title overlaps with branch keywords, active state): If invoked by another command (e.g., `/gcpr`, `/pr:draft`), use silently. If invoked standalone, confirm with "Found `PROJ-123: Title`. Is this the right ticket? (Y/n)".
 - **Medium confidence** (2-3 plausible matches): Present as a numbered list. Ask the user to pick one, or type a ticket ID manually, or "none".
 - **No matches**: Ask the user to enter a ticket identifier manually. "none" is accepted.
 
 #### Output
 
-The confirmed ticket identifier (e.g., `AMPSS-123`) or `none`.
+The confirmed ticket identifier (e.g., `PROJ-123`) or `none`.

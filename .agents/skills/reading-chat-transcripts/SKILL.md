@@ -15,7 +15,7 @@ Storage layouts drift across runtime versions; the paths below are current as of
 ```
 ~/.claude/projects/<cwd-with-slashes-as-hyphens>/<session-uuid>.jsonl
 ```
-e.g. `/Users/jeff/Klaviyo/projects/pi` becomes `~/.claude/projects/-Users-jeff-Klaviyo-projects-pi/`.
+e.g. `/Users/jeff/p/notes` becomes `~/.claude/projects/-Users-jeff-p-notes/`.
 
 **pi:**
 ```
@@ -27,9 +27,13 @@ Nested per-run files (subagent delegate calls) sit under:
 ```
 A global index of subagent runs (task text, status, duration, no full content) lives at `~/.pi/agent/run-history.jsonl`, one JSON object per line.
 
-The pi session dir name encodes the worktree path, so when the cwd alone is ambiguous (multiple worktrees of the same repo), match on the worktree/branch suffix baked into the dir name, e.g. `--Users-jeff.diteodoro-Klaviyo-Repos-infrastructure-deployment.jeffdt-data-residency-amplify-success-qw-role--`.
+The pi session dir name encodes the worktree path, so when the cwd alone is ambiguous (multiple worktrees of the same repo), match on the worktree/branch suffix baked into the dir name, e.g. `--Users-jeff-r-infra.jeffdt-add-queue-role--`.
 
 ## Finding the right file
+
+**Claude Code, by topic:** start with `ccfind <keyword> [keyword...]` (defined in `~/shell/common/claude-sessions.zsh`). It searches every top-level transcript case-insensitively, requiring all keywords, and prints newest first: date, hit count, session id, cwd (marked `(gone)` when the worktree was removed), branch, first prompt, PR links mentioned and a resume command. The PR list includes every PR the session mentioned, not only the ones it opened. The session you are running in matches its own search terms, so ignore it. Read the shortlisted transcripts with the filters below.
+
+**By path or recency:**
 
 ```bash
 # Newest session for a cwd/repo (both runtimes):

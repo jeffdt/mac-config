@@ -52,7 +52,7 @@ Steps:
    hand — read both sides, don't guess blindly. Validate any JSON file touched
    (`python3 -c "import json; json.load(open(path))"`) after editing.
 7. Regenerate the Claude settings snapshot. `~/.claude/settings.json` is deliberately
-   untracked (it holds machine-specific and klaviyocli-managed values, including a gateway
+   untracked (it holds machine-specific and managed by work tooling values, including a gateway
    key). Only its portable parts (hooks, permission lists, plugins, marketplaces) are tracked,
    in `~/.claude/settings.portable.json`. That file is generated, never hand-edited, and is
    rebuilt every sync so it can't go stale:

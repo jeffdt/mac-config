@@ -5,7 +5,7 @@ allowed-tools: Bash(ls:*), Bash(mkdir:*), AskUserQuestion, Write, Read
 
 # Project Init
 
-Scaffold a new project working context in `~/Klaviyo/projects/`.
+Scaffold a new project working context in `~/p/`.
 
 **Arguments**: $ARGUMENTS
 
@@ -21,35 +21,29 @@ If `$ARGUMENTS` contains a name, use it as the project name (kebab-case). Otherw
 
 Set `PROJECT_NAME`, `PROJECT_DESC`, and `PROJECT_PURPOSE` from the response.
 
-Check if `~/Klaviyo/projects/<PROJECT_NAME>/` already exists. If so, warn and ask whether to proceed or pick a different name.
+Check if `~/p/<PROJECT_NAME>/` already exists. If so, warn and ask whether to proceed or pick a different name.
 
 ---
 
 ## Step 2: Select Repositories
 
-Present this fixed shortlist as plain text, not `AskUserQuestion`: the list can grow past its 4-option cap, and this list is meant to stay short and stable rather than mirror everything under `~/Klaviyo/Repos`.
+Present a numbered shortlist as plain text, not `AskUserQuestion`: the list can grow past its 4-option cap, and it is meant to stay short and stable rather than mirror everything under `~/r`. Take the shortlist from `~/.agents/local/references/project-init.md` when it exists; otherwise list the main checkouts directly under `~/r` (directories with a `.git` directory).
 
 > Which repos should this project have access to? Reply with comma-separated numbers, plus any additional repo names by hand.
->
-> 1. eng-handbook
-> 2. fender
-> 3. app
-> 4. k-repo
-> 5. infrastructure-deployment
 
-Collect the selected repos plus any freeform additions into `REPO_LIST`. Freeform entries should name a primary checkout (e.g. `k-ops-jarvis`), not a worktree sibling like `app.pr-review`: worktrees share their parent repo's working tree, so the primary checkout already covers them.
+Collect the selected repos plus any freeform additions into `REPO_LIST`. Freeform entries should name a primary checkout (e.g. `shared-libs`), not a worktree sibling like `my-repo.feature-123`: worktrees share their parent repo's working tree, so the primary checkout already covers them.
 
-Use `~/Klaviyo/Repos/<repo>` as the canonical path in all generated files. (`~/r` is a legacy symlink to the same directory; don't write it into scaffolded output.)
+Use `~/r/<repo>` as the canonical path in all generated files.
 
 ---
 
 ## Step 3: Relevant Slack Channels
 
-Ask via `AskUserQuestion` which Slack channels this project should treat as its defaults. At Klaviyo nearly every project has a dedicated `#proj-*` channel, so expect a project channel; still allow any field to be left blank.
+Ask via `AskUserQuestion` which Slack channels this project should treat as its defaults. Projects often have a dedicated channel, so expect one; still allow any field to be left blank.
 
 Capture a handle and a short purpose for each of:
 
-- **Team:** the squad/team discussion channel (e.g. `#ampss-eng`)
+- **Team:** the squad/team discussion channel (e.g. `#payments-eng`)
 - **Project:** this project's dedicated channel, usually `#proj-<name>`
 - **Other:** any additional relevant channel (incidents, stakeholders, etc.)
 
@@ -67,7 +61,7 @@ Most MCP servers the user needs are already configured globally. This step is on
 
 Ask via `AskUserQuestion` (or plain text if the candidate list grows past 4):
 
-> Does this project need any project-specific MCP servers in a shared `.mcp.json`? Common candidates based on typical stacks: Braintrust (evals), Chronosphere (observability), Buildkite (CI), Linear (issue tracking). Reply with any of these, other server names, or none.
+> Does this project need any project-specific MCP servers in a shared `.mcp.json`? Common candidates based on typical stacks: Grafana (observability), Sentry (errors), Snowflake (data), Linear (issue tracking). Reply with any of these, other server names, or none.
 
 Collect the response into `MCP_SERVERS` (may be empty).
 
@@ -75,27 +69,27 @@ Collect the response into `MCP_SERVERS` (may be empty).
 
 ## Step 5: Scaffold
 
-Create the following structure under `~/Klaviyo/projects/<PROJECT_NAME>/`:
+Create the following structure under `~/p/<PROJECT_NAME>/`:
 
 ### 5a: Directories
 
 ```bash
-mkdir -p ~/Klaviyo/projects/<PROJECT_NAME>/docs
-mkdir -p ~/Klaviyo/projects/<PROJECT_NAME>/specs
-mkdir -p ~/Klaviyo/projects/<PROJECT_NAME>/prompts
-mkdir -p ~/Klaviyo/projects/<PROJECT_NAME>/research
-mkdir -p ~/Klaviyo/projects/<PROJECT_NAME>/map
+mkdir -p ~/p/<PROJECT_NAME>/docs
+mkdir -p ~/p/<PROJECT_NAME>/specs
+mkdir -p ~/p/<PROJECT_NAME>/prompts
+mkdir -p ~/p/<PROJECT_NAME>/research
+mkdir -p ~/p/<PROJECT_NAME>/map
 ```
 
 ### 5b: `.claude/settings.json`
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/.claude/settings.json` (the shared, committed starter config; anyone who clones the project inherits these repo directories, and personal overrides go in `.claude/settings.local.json` later, which stays gitignored):
+Write `~/p/<PROJECT_NAME>/.claude/settings.json` (the shared, committed starter config; anyone who clones the project inherits these repo directories, and personal overrides go in `.claude/settings.local.json` later, which stays gitignored):
 
 ```json
 {
   "permissions": {
     "additionalDirectories": [
-      "<~/Klaviyo/Repos/REPO for each selected repo>"
+      "<~/r/REPO for each selected repo>"
     ]
   }
 }
@@ -103,7 +97,7 @@ Write `~/Klaviyo/projects/<PROJECT_NAME>/.claude/settings.json` (the shared, com
 
 ### 5c: `AGENTS.md`
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/AGENTS.md`. This is the vendor-neutral home for all agent-facing instructions; `CLAUDE.md` just imports it (5d) so other tools that read `AGENTS.md` natively see the same content without duplication. The personal, gitignored counterpart is `AGENTS.local.md` / `CLAUDE.local.md` (5e/5f).
+Write `~/p/<PROJECT_NAME>/AGENTS.md`. This is the vendor-neutral home for all agent-facing instructions; Claude Code and other tools read it natively. The personal, gitignored counterpart is `AGENTS.local.md` (5d).
 
 ```markdown
 # <PROJECT_NAME>
@@ -116,7 +110,7 @@ Write `~/Klaviyo/projects/<PROJECT_NAME>/AGENTS.md`. This is the vendor-neutral 
 
 ## Repositories
 
-<bulleted list of selected repos with `~/Klaviyo/Repos/<repo>` paths>
+<bulleted list of selected repos with `~/r/<repo>` paths>
 
 ## Slack channels
 
@@ -167,17 +161,9 @@ Read `project-map.md` to orient yourself. Do NOT read individual map files unles
 Use `/project:plan` for all feature planning. It handles brainstorming, design specs with contracts, and per-repo session prompt generation. Implementation plans are created by agents in each repo, not here.
 ```
 
-### 5d: `CLAUDE.md`
+### 5d: `AGENTS.local.md`
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/CLAUDE.md` as a single-line import, no duplicated content:
-
-```markdown
-@AGENTS.md
-```
-
-### 5e: `AGENTS.local.md`
-
-Write `~/Klaviyo/projects/<PROJECT_NAME>/AGENTS.local.md` (gitignored; personal, project-specific notes that shouldn't be shared with the team, e.g. sandbox URLs, local credentials, scratch preferences):
+Write `~/p/<PROJECT_NAME>/AGENTS.local.md` (gitignored; personal, project-specific notes that shouldn't be shared with the team, e.g. sandbox URLs, local credentials, scratch preferences):
 
 ```markdown
 # <PROJECT_NAME> (personal notes)
@@ -185,23 +171,15 @@ Write `~/Klaviyo/projects/<PROJECT_NAME>/AGENTS.local.md` (gitignored; personal,
 Personal notes for this project. Not committed to git.
 ```
 
-### 5f: `CLAUDE.local.md`
-
-Write `~/Klaviyo/projects/<PROJECT_NAME>/CLAUDE.local.md` as a single-line import (gitignored). Claude Code auto-loads `CLAUDE.local.md` alongside `CLAUDE.md` at session start, so no explicit import is needed elsewhere, this file just points at where the real content lives:
-
-```markdown
-@AGENTS.local.md
-```
-
-### 5g: `.gitignore`
+### 5e: `.gitignore`
 
 ```bash
-cp ~/.claude/templates/project/.gitignore ~/Klaviyo/projects/<PROJECT_NAME>/.gitignore
+cp ~/.claude/templates/project/.gitignore ~/p/<PROJECT_NAME>/.gitignore
 ```
 
-### 5h: `project-map.md`
+### 5f: `project-map.md`
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/project-map.md`:
+Write `~/p/<PROJECT_NAME>/project-map.md`:
 
 ```markdown
 # <PROJECT_NAME>: Project Map
@@ -211,9 +189,9 @@ Write `~/Klaviyo/projects/<PROJECT_NAME>/project-map.md`:
 > Run `/project:map` to generate the index, then `/project:map overview` for the system overview.
 ```
 
-### 5i: `README.md`
+### 5g: `README.md`
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/README.md` as the human front door (engineers open this first; `AGENTS.md` is the agent-facing twin). Seed the **Slack channels** section from `PROJECT_CHANNELS`, identical to the block written into `AGENTS.md`.
+Write `~/p/<PROJECT_NAME>/README.md` as the human front door (engineers open this first; `AGENTS.md` is the agent-facing twin). Seed the **Slack channels** section from `PROJECT_CHANNELS`, identical to the block written into `AGENTS.md`.
 
 ```markdown
 # <PROJECT_NAME>
@@ -226,7 +204,7 @@ Write `~/Klaviyo/projects/<PROJECT_NAME>/README.md` as the human front door (eng
 
 ## Repositories
 
-<bulleted list of selected repos with `~/Klaviyo/Repos/<repo>` paths>
+<bulleted list of selected repos with `~/r/<repo>` paths>
 
 ## Slack channels
 
@@ -253,14 +231,14 @@ This directory is the coordination hub; the code lives in the repos above. Drive
 See `AGENTS.md` for the agent-facing orientation and `project-map.md` for codebase navigation.
 ```
 
-### 5j: `.mcp.json` (only if `MCP_SERVERS` is non-empty)
+### 5h: `.mcp.json` (only if `MCP_SERVERS` is non-empty)
 
-Write `~/Klaviyo/projects/<PROJECT_NAME>/.mcp.json` with one entry per selected server. Check `~/.claude.json` or the user's existing global MCP config first in case a matching server definition already exists to copy; otherwise consult the `plugin-dev:mcp-integration` skill for the correct shape (stdio/http/sse) and leave connection details (URL, command, auth) as clearly-marked placeholders for the user to fill in. Don't invent credentials or endpoints.
+Write `~/p/<PROJECT_NAME>/.mcp.json` with one entry per selected server. Check `~/.claude.json` or the user's existing global MCP config first in case a matching server definition already exists to copy; otherwise consult the `plugin-dev:mcp-integration` skill for the correct shape (stdio/http/sse) and leave connection details (URL, command, auth) as clearly-marked placeholders for the user to fill in. Don't invent credentials or endpoints.
 
-### 5k: Git init
+### 5i: Git init
 
 ```bash
-cd ~/Klaviyo/projects/<PROJECT_NAME>
+cd ~/p/<PROJECT_NAME>
 git init
 git add -A
 git commit -m "Initial project scaffold"
@@ -279,5 +257,5 @@ Display a summary of what was created:
 - Files and directories created
 
 Suggest next steps:
-1. `cd ~/Klaviyo/projects/<PROJECT_NAME>` and start a Claude session there
+1. `cd ~/p/<PROJECT_NAME>` and start a Claude session there
 2. Run `/project:map` to generate repository navigation maps

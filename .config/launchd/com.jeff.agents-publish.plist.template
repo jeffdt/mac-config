@@ -22,6 +22,11 @@
     <string>__HOME__/.agents/commands</string>
     <string>__HOME__/.agents/workflows</string>
     <string>__HOME__/.agents/instructions</string>
+    <string>__HOME__/.agents/local/skills</string>
+    <string>__HOME__/.agents/local/agents</string>
+    <string>__HOME__/.agents/local/scripts</string>
+    <string>__HOME__/.agents/local/commands</string>
+    <string>__HOME__/.agents/local/instructions</string>
   </array>
 
   <key>ThrottleInterval</key>

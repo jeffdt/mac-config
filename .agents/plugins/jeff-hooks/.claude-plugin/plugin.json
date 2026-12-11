@@ -1,0 +1,5 @@
+{
+  "name": "jeff-hooks",
+  "version": "1.1.0",
+  "description": "Personal PreToolUse hooks kept out of settings.json, where a managed agent rewrites the PreToolUse list: config backup before edits, tmux-to-mux nudge, and the GitHub publish guard, plus a session hook that runs a machine-local script when one is installed."
+}

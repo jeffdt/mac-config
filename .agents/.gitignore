@@ -12,3 +12,4 @@ plugins/*/.mcp.json
 .DS_Store
 /specs/
 /plans/
+/local/

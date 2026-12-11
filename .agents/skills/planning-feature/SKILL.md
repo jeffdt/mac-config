@@ -1,12 +1,12 @@
 ---
 name: planning-feature
-version: 1.3.0
+version: 1.3.6
 description: >-
   This skill should be used when the user asks to "plan a feature", says "let's plan...", "plan this
   work", "plan out this feature", or otherwise signals they want to kick off structured feature
   planning. Owns the end-to-end flow: brainstorm, design spec with contracts and testing strategy,
   sequencing analysis, per-repo session prompts. Assumes the user is working inside a
-  ~/Klaviyo/projects/ or ~/p/ directory; errors out if not. The /project:plan command is a thin
+  ~/p/ project directory; errors out if not. The /project:plan command is a thin
   wrapper around this skill. Do NOT fire on generic planning language like "what's the plan for today"
   or "plan the week"; only fires on planning a feature, project, or piece of engineering work.
 ---
@@ -21,10 +21,10 @@ Plan a multi-repo feature from idea through to per-repo session prompts. This sk
 
 ## Step 1: Detect Project
 
-Run `pwd` to check if the cwd is under `~/Klaviyo/projects/` or `~/p/`.
+Run `pwd` to check if the cwd is under `~/p/`.
 
 - **If yes**: Extract the project name. Read `CLAUDE.md` to get the repo list and project context. Proceed.
-- **If no**: Error with "Run this from within a project directory (`~/Klaviyo/projects/<name>` or `~/p/<name>`)."
+- **If no**: Error with "Run this from within a project directory (`~/p/<name>`)."
 
 ---
 
@@ -93,11 +93,11 @@ Present:
 └─────┘
 ─ ─ ─ ─ ─ ─ ─ ─ ─ ─
 ┌────────┐     ┌───────┐
-│ k-repo │ ──→ │ infra │
+│ api    │ ──→ │ infra │
 └────────┘     └───────┘
 ```
-2. For each dependency edge, explain WHY (e.g., "infra must land first because k-repo needs the secret env vars at runtime" vs "infra can land in any order because scrape failures are harmless")
-3. Call out exceptions to usual patterns (e.g., "normally infra lands before k-repo, but in this case...")
+2. For each dependency edge, explain WHY (e.g., "infra must land first because api needs the secret env vars at runtime" vs "infra can land in any order because scrape failures are harmless")
+3. Call out exceptions to usual patterns (e.g., "normally infra lands before api, but in this case...")
 
 Keep it conversational; this is a discussion, not a gate. The user may have context about deploy timing that changes the picture. Wait for acknowledgment before proceeding.
 
@@ -126,10 +126,10 @@ For each repo, derive a branch name following the `jeffdt/<domain>-<brief-kebab-
 
 Pass the answer through to the launch script as `--cli claude|codex|pi`.
 
-Invoke `scripts/plan-launch-sessions.sh` (absolute path: `/Users/jeff.diteodoro/.agents/scripts/plan-launch-sessions.sh`), passing `<repo_path> <prompt_path> <branch> <subdir_relative>` 4-tuples (alphabetical by repo) as positional args. `<subdir_relative>` is the path relative to the repo root that the new session should `cd` into before launching the agent; derive it from the spec's `Target cwd` for that repo (`.` if the target cwd is the repo root itself):
+Invoke `scripts/plan-launch-sessions.sh` (absolute path: `~/.agents/scripts/plan-launch-sessions.sh`), passing `<repo_path> <prompt_path> <branch> <subdir_relative>` 4-tuples (alphabetical by repo) as positional args. `<subdir_relative>` is the path relative to the repo root that the new session should `cd` into before launching the agent; derive it from the spec's `Target cwd` for that repo (`.` if the target cwd is the repo root itself):
 
 ```bash
-/Users/jeff.diteodoro/.agents/scripts/plan-launch-sessions.sh \
+~/.agents/scripts/plan-launch-sessions.sh \
   --cli <claude|codex|pi> \
   <abs-repo-1> <abs-prompt-1> <branch-1> <subdir-1> \
   <abs-repo-2> <abs-prompt-2> <branch-2> <subdir-2>
@@ -150,4 +150,4 @@ Surface all launched output from the script verbatim so the user sees which mode
 
 ## Step 6: Fold Debrief Gotchas Back Into Project Docs
 
-When a child session's `/handoff:debrief` arrives with a **Gotchas** section, this session owns the project docs it points at. For each gotcha, apply the `reflect` skill's Step 3 filter and Step 4 tracing to it: correct or delete the wrong content in `CLAUDE.md`, `project-map.md`, `map/*`, or `roadmap.md` rather than adding a contradicting note, keep map edits within `/project:map`'s rules, and never edit specs or prompts. Show proposed diffs and get approval before editing. Most debriefs have no Gotchas; do nothing in that case.
+When a child session's `/handoff:debrief` arrives with a **Gotchas** section, this session owns the project docs it points at. For each gotcha, apply the `distill` skill's filter and routing steps to it: correct or delete the wrong content in `CLAUDE.md`, `project-map.md`, `map/*`, or `roadmap.md` rather than adding a contradicting note, keep map edits within `/project:map`'s rules, and never edit specs or prompts. Show proposed diffs and get approval before editing. Most debriefs have no Gotchas; do nothing in that case.

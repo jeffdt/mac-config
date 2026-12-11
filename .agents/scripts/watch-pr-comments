@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# One check of a PR, for `watch`: exit 0 when a comment or review newer than
+# --since exists, 3 while there is none. Detail lines (time and author) come
+# first; the last line is a short spoken outcome naming the repo.
+#
+# usage: watch-pr-comments --since <ISO-8601 UTC> [--humans] <pr-number>   (run inside a checkout of the PR's repo)
+#
+# Pass --since evaluated once at launch, e.g. --since "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+# so every poll compares against the same start. Inline review comments arrive as
+# part of a review, so reviews cover them. --humans skips bot accounts
+# (review bots, issue trackers and the like).
+set -uo pipefail
+
+since= humans=
+while [[ ${1:-} == --* ]]; do
+	case $1 in
+	--since) since=$2; shift 2 ;;
+	--humans) humans=1; shift ;;
+	*) echo "unknown option $1"; exit 2 ;;
+	esac
+done
+pr=${1:?usage: watch-pr-comments --since <ISO-8601 UTC> [--humans] <pr-number>}
+[[ -n $since ]] || { echo "pass --since"; exit 2; }
+cd "$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "run it inside a checkout"; exit 2; }
+repo=$(basename "$(git remote get-url origin 2>/dev/null)" .git)
+who="${repo:+$repo }PR"
+
+# A stale exported GITHUB_TOKEN turns every gh call into a 401; gh's own login works.
+gh() { env -u GITHUB_TOKEN gh "$@"; }
+
+# REST, not `gh pr view`: GraphQL drops the [bot] suffix, while REST says user.type == "Bot".
+if ! rows=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" -q '.[] | [.created_at, .user.login, .user.type] | @tsv') ||
+	! more=$(gh api --paginate "repos/{owner}/{repo}/pulls/$pr/reviews" -q '.[] | [.submitted_at, .user.login, .user.type] | @tsv'); then
+	echo "Could not read the $who from GitHub"
+	echo "Still waiting on $who comments"
+	exit 3
+fi
+out=$(printf '%s\n%s\n' "$rows" "$more" | awk -F'\t' -v since="$since" -v humans="$humans" '$1 > since && !(humans && $3 == "Bot") {print $1, $2}' | sort)
+
+if [[ -n $out ]]; then
+	echo "$out"
+	echo "$who has a new comment"
+	exit 0
+fi
+echo "No new comments on the $who"
+exit 3

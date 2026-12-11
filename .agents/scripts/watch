@@ -12,7 +12,7 @@
 # sounds and how long they loop (default 3 seconds). Then it speaks, in one
 # voice, "Message from <tmux session>, <window>. Message: <last line>." (the
 # prefix only inside tmux), so the check's last output line should be a short
-# sentence saying what happened ("k-repo PR merged", "Rollout complete"). A
+# sentence saying what happened ("my-repo PR merged", "Rollout complete"). A
 # line that looks machine-shaped (URLs, timestamps, hashes, IDs, over 80
 # characters) is replaced with "Check succeeded" or "Check failed".
 # WATCH_SAY=0 turns speech off.

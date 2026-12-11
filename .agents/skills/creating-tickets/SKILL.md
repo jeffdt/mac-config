@@ -1,8 +1,10 @@
 ---
 name: creating-tickets
-version: 1.0.0
+version: 1.0.2
 description: "This skill should be used when creating Linear tickets — whether from /ticket:capture, manually, or any workflow that needs to file a new issue. Encodes standards for title, description, acceptance criteria, and optional spec documents."
 ---
+
+`<team>` below is the default Linear team from `~/.agents/local/references/linear.md`; if that file is missing, ask the user which team to use.
 
 # Creating Tickets
 
@@ -16,7 +18,7 @@ Standards for creating well-formed Linear tickets. Any command or workflow that 
 - Understood at a glance by a PM scanning a crowded backlog
 - No ticket prefixes, no trailing punctuation
 - Good: "Add rate limiting to inference API", "SSE reconnection drops events", "Upgrade PydanticAI to v2"
-- Bad: "Rate limiting", "Fix the thing", "AMPSS: We need to add rate limiting to the inference API endpoint"
+- Bad: "Rate limiting", "Fix the thing", "PROJ: We need to add rate limiting to the inference API endpoint"
 
 ### Description
 
@@ -42,7 +44,7 @@ The description is the **human-readable view**. The reader is a teammate opening
 - The AC pins down "done". Even when the action paragraph implicitly says it, a short list helps the reader scan and the implementer self-verify
 
 **Source context:**
-- For follow-ups to existing work, lead with a one-line link reference at the top: `Follow-up from AMPSS-230 / PR #29064.`
+- For follow-ups to existing work, lead with a one-line link reference at the top: `Follow-up from PROJ-230 / PR #29064.`
 - Otherwise, a one-line reference at the bottom works: "Captured from PR review of #456", "From #eng-platform thread"
 - Omit entirely when there's no shareable link — local conversation summaries don't help readers
 
@@ -53,7 +55,7 @@ A real before/after for the same captured item, illustrating the rules above.
 **Bad** (heavy scaffolding, session narrative, bot actor, journey instead of conclusion):
 
 ```
-Follow-up from AMPSS-230 / PR #29064.
+Follow-up from PROJ-230 / PR #29064.
 In that PR's temper cycle, item S5 added an error_type tag to chat_tool_execution_error
 on the MCP proxy paths in insights_service/server/agent.py:
   timeout branch → {"tool": name, "error_type": "timeout"}
@@ -83,7 +85,7 @@ Non-goals
 **Good** (link-led, two paragraphs of prose, then a tight AC list):
 
 ```
-Follow-up from AMPSS-230 / PR #29064.
+Follow-up from PROJ-230 / PR #29064.
 
 chat_tool_execution_error in insights_service/server/agent.py is emitted from the MCP
 proxy and from 3 local tool paths (generate_file, retrieve_file, design_html_report).
@@ -123,7 +125,7 @@ A separate Linear document linked to the issue. Created **only when substantive*
 
 | Field | Default |
 |---|---|
-| Team | AMPSS (unless context suggests otherwise) |
+| Team | `<team>` (unless context suggests otherwise) |
 | Priority | 3 (Normal) |
 | State | Backlog. Never Triage; always pass `state: "Backlog"` explicitly |
 | Assignee | Unassigned |
@@ -139,8 +141,8 @@ Every ticket should be evaluated for project and milestone attachment. This is n
 **Inference strategy** (in priority order):
 
 1. **Conversation context** — If the discussion references a specific project, feature area, or initiative, match it against known Linear projects on the team.
-2. **Branch name** — Parse the current git branch for domain hints (e.g., `jeffdt/insights-add-cache-ttl` suggests the insights/CSA project area).
-3. **Recent team tickets** — Search recent AMPSS tickets for similar topics and check which project they belong to.
+2. **Branch name** — Parse the current git branch for domain hints (e.g., `jeffdt/insights-add-cache-ttl` suggests the insights project area).
+3. **Recent team tickets** — Search recent `<team>` tickets for similar topics and check which project they belong to.
 
 If a project is confidently matched, use it. If multiple candidates exist or confidence is low, present the top candidates and ask the user to confirm.
 
@@ -170,7 +172,7 @@ Format: YAML frontmatter for metadata, markdown for the description body. One bl
 ```
 ---
 title: <title>
-team: AMPSS
+team: <team>
 project: <name> (<id>)            # or null
 milestone: <name> (<id>)          # or null
 labels: [<label1>, <label2>]      # or []

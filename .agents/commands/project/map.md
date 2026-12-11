@@ -23,10 +23,10 @@ Build a progressive-disclosure navigation map for this project. The map is a rou
 
 ## Step 1: Detect Project
 
-Run `pwd` to check if the cwd is under `~/Klaviyo/projects/<project>/`.
+Run `pwd` to check if the cwd is under `~/p/<project>/`.
 
 - **If yes**: Extract the project name from the path. Proceed.
-- **If no**: Error — "Run this command from within a project directory (`~/Klaviyo/projects/<name>/`)."
+- **If no**: Error — "Run this command from within a project directory (`~/p/<name>/`)."
 
 ---
 
@@ -34,7 +34,7 @@ Run `pwd` to check if the cwd is under `~/Klaviyo/projects/<project>/`.
 
 Read these files from the project root:
 
-1. `CLAUDE.md` — project description and repo list
+1. `AGENTS.md` — project description and repo list
 2. `.claude/settings.json` (and `.claude/settings.local.json` if it exists): parse `permissions.additionalDirectories` from both for the full list of repo paths
 3. `project-map.md` — current index (if it exists)
 4. All existing files in `map/` (if any exist)
@@ -237,7 +237,7 @@ Gotcha deduplication: gotchas live at the lowest layer where they are relevant. 
 
 Ensure the map directory exists:
 ```bash
-mkdir -p ~/Klaviyo/projects/<project>/map
+mkdir -p ~/p/<project>/map
 ```
 
 Write the file(s) after user confirmation.

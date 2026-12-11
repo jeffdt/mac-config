@@ -13,6 +13,18 @@ const SOURCE_AGENT_PROMPTS_DIR = join(ROOT_DIR, "agent-prompts");
 const SOURCE_SCRIPTS_DIR = join(ROOT_DIR, "scripts");
 const SOURCE_COMMANDS_DIR = join(ROOT_DIR, "commands");
 
+// Machine- or employer-specific sources, git-ignored; each kind publishes beside its shared twin.
+const LOCAL_DIR = join(ROOT_DIR, "local");
+const LOCAL_SKILLS_DIR = join(LOCAL_DIR, "skills");
+const LOCAL_AGENTS_DIR = join(LOCAL_DIR, "agents");
+const LOCAL_SCRIPTS_DIR = join(LOCAL_DIR, "scripts");
+const LOCAL_COMMANDS_DIR = join(LOCAL_DIR, "commands");
+const LOCAL_INSTRUCTIONS = join(LOCAL_DIR, "instructions", "AGENTS.md");
+// Pi and Codex read ~/.agents/skills directly, so local skills are copied into their own skill dirs.
+const LOCAL_SKILL_EXTRA_TARGETS = {
+  codexLocalSkills: join(HOME, ".codex", "skills"),
+  piLocalSkills: join(HOME, ".pi", "agent", "skills"),
+};
 const CLAUDE_SKILLS_DIR = join(HOME, ".claude", "skills");
 const CLAUDE_COMMANDS_DIR = join(HOME, ".claude", "commands");
 const CLAUDE_AGENTS_DIR = join(HOME, ".claude", "agents");
@@ -24,6 +36,7 @@ const INSTRUCTION_TARGETS = {
   pi: join(HOME, ".pi", "agent", "AGENTS.md"),
   codex: join(HOME, ".codex", "AGENTS.md"),
 };
+const LOCAL_INSTRUCTIONS_TARGET = join(HOME, ".claude", "CLAUDE.local.md");
 const PI_GENERATED_AGENTS_DIR = join(HOME, ".pi", "agent", "agents", "generated");
 
 const MANIFEST_PATH = join(ROOT_DIR, ".publish-manifest.json");
@@ -367,7 +380,11 @@ function publishTextFile(sourcePath, targetPath, text, result, dryRun) {
 function publishTree(sourceDir, targetDir, result, options) {
   for (const sourcePath of walkFiles(sourceDir)) {
     if (options.exclude?.(sourcePath)) continue;
-    const targetPath = join(targetDir, relative(sourceDir, sourcePath));
+    const rel = relative(sourceDir, sourcePath).split(sep);
+    const targetPath = join(targetDir, ...rel);
+    if (options.ownedFiles && existsSync(targetPath) && !options.ownedFiles.has(targetPath)) {
+      throw new Error(`refusing to overwrite ${displayPath(targetPath)}: it exists and this publisher did not create it`);
+    }
     result.files.push(targetPath);
     result.written += 1;
 
@@ -490,7 +507,25 @@ function validateSources() {
     validateEntry(skillFile, errors);
   }
 
-  for (const agentFile of walkFiles(SOURCE_AGENTS_DIR).filter((path) => path.endsWith(".md"))) {
+  for (const skillFile of walkFiles(LOCAL_SKILLS_DIR).filter((path) => basename(path) === "SKILL.md")) {
+    validateEntry(skillFile, errors);
+  }
+
+  for (const [localDir, sharedDir] of [
+    [LOCAL_SKILLS_DIR, SOURCE_SKILLS_DIR],
+    [LOCAL_AGENTS_DIR, SOURCE_AGENTS_DIR],
+    [LOCAL_SCRIPTS_DIR, SOURCE_SCRIPTS_DIR],
+    [LOCAL_COMMANDS_DIR, SOURCE_COMMANDS_DIR],
+  ]) {
+    if (!existsSync(localDir)) continue;
+    for (const name of readdirSync(localDir)) {
+      if (existsSync(join(sharedDir, name))) {
+        errors.push(`${displayPath(join(localDir, name))} collides with ${displayPath(join(sharedDir, name))}`);
+      }
+    }
+  }
+
+  for (const agentFile of [...walkFiles(SOURCE_AGENTS_DIR), ...walkFiles(LOCAL_AGENTS_DIR)].filter((path) => path.endsWith(".md"))) {
     validateEntry(agentFile, errors);
   }
 
@@ -536,6 +571,7 @@ function publishAll(options) {
   manifest.targets.codexWorkflowSkills = codexWorkflowSkills.files;
   counts.codexWorkflowSkills = codexWorkflowSkills.written;
   publishTree(SOURCE_COMMANDS_DIR, CLAUDE_COMMANDS_DIR, claudeCommands, { dryRun: options.dryRun });
+  publishTree(LOCAL_COMMANDS_DIR, CLAUDE_COMMANDS_DIR, claudeCommands, { dryRun: options.dryRun });
   manifest.targets.claudeCommands = claudeCommands.files;
   counts.claudeCommands = claudeCommands.written;
 
@@ -547,6 +583,7 @@ function publishAll(options) {
     noticeForSkillMarkdown: true,
     exclude: (sourcePath) => workflowSkillPaths.has(sourcePath),
   });
+  publishTree(LOCAL_SKILLS_DIR, CLAUDE_SKILLS_DIR, claudeSkills, { dryRun: options.dryRun, noticeForSkillMarkdown: true });
   for (const sourcePath of workflowFiles) {
     const frontmatter = parseFrontmatter(sourcePath, readFileSync(sourcePath, "utf8"), []);
     publishTextFile(
@@ -560,8 +597,20 @@ function publishAll(options) {
   manifest.targets.claudeSkills = claudeSkills.files;
   counts.claudeSkills = claudeSkills.written;
 
+  const previousManifest = readJson(MANIFEST_PATH, { targets: {} });
+  for (const [targetName, targetDir] of Object.entries(LOCAL_SKILL_EXTRA_TARGETS)) {
+    const result = { files: [], written: 0 };
+    publishTree(LOCAL_SKILLS_DIR, targetDir, result, {
+      dryRun: options.dryRun,
+      noticeForSkillMarkdown: true,
+      ownedFiles: new Set(previousManifest.targets?.[targetName] ?? []),
+    });
+    manifest.targets[targetName] = result.files;
+    counts[targetName] = result.written;
+  }
+
   const claudeAgents = { files: [], written: 0 };
-  for (const sourcePath of walkFiles(SOURCE_AGENTS_DIR).filter((path) => path.endsWith(".md"))) {
+  for (const sourcePath of [...walkFiles(SOURCE_AGENTS_DIR), ...walkFiles(LOCAL_AGENTS_DIR)].filter((path) => path.endsWith(".md"))) {
     publishTextFile(sourcePath, join(CLAUDE_AGENTS_DIR, basename(sourcePath)), withGeneratedNotice(readFileSync(sourcePath, "utf8"), sourcePath), claudeAgents, options.dryRun);
   }
   manifest.targets.claudeAgents = claudeAgents.files;
@@ -574,11 +623,12 @@ function publishAll(options) {
 
   const claudeScripts = { files: [], written: 0 };
   publishTree(SOURCE_SCRIPTS_DIR, CLAUDE_SCRIPTS_DIR, claudeScripts, { dryRun: options.dryRun });
+  publishTree(LOCAL_SCRIPTS_DIR, CLAUDE_SCRIPTS_DIR, claudeScripts, { dryRun: options.dryRun });
   manifest.targets.claudeScripts = claudeScripts.files;
   counts.claudeScripts = claudeScripts.written;
 
   const piAgents = { files: [], written: 0 };
-  for (const sourcePath of walkFiles(SOURCE_AGENTS_DIR).filter((path) => path.endsWith(".md"))) {
+  for (const sourcePath of [...walkFiles(SOURCE_AGENTS_DIR), ...walkFiles(LOCAL_AGENTS_DIR)].filter((path) => path.endsWith(".md"))) {
     publishTextFile(sourcePath, join(PI_GENERATED_AGENTS_DIR, "agents", basename(sourcePath)), renderPiAgent(sourcePath), piAgents, options.dryRun);
   }
   for (const sourcePath of walkFiles(SOURCE_SKILLS_DIR).filter((path) => path.endsWith(".md") && relative(SOURCE_SKILLS_DIR, path).split(sep).includes("agents"))) {
@@ -603,10 +653,20 @@ function publishAll(options) {
       publishTextFile(sharedInstructions, targetPath, text, instructions, options.dryRun);
     }
   }
+  // Untracked, machine-local; the published CLAUDE.md pulls it in with an @import.
+  const localInstructions = LOCAL_INSTRUCTIONS;
+  if (existsSync(localInstructions)) {
+    const text = [
+      `<!-- Generated from ${displayPath(localInstructions)}. Do not edit this copy directly; edit the source and run agents-publish. -->`,
+      "",
+      readFileSync(localInstructions, "utf8").trim(),
+      "",
+    ].join("\n");
+    publishTextFile(localInstructions, LOCAL_INSTRUCTIONS_TARGET, text, instructions, options.dryRun);
+  }
   manifest.targets.instructions = instructions.files;
   counts.instructions = instructions.written;
 
-  const previousManifest = readJson(MANIFEST_PATH, { targets: {} });
   const pruned = options.prune ? pruneStaleFiles(previousManifest, manifest, options.dryRun) : [];
   if (!options.dryRun) writeFileAtomic(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", 0o644, false);
 
@@ -654,6 +714,7 @@ function main() {
     console.log(`- Claude agent prompts: ${result.counts.claudeAgentPrompts}`);
     console.log(`- Claude scripts: ${result.counts.claudeScripts}`);
     console.log(`- Pi agents: ${result.counts.piAgents}`);
+    console.log(`- Local skill files for Codex / Pi: ${result.counts.codexLocalSkills} / ${result.counts.piLocalSkills}`);
     console.log(`- Global instruction files: ${result.counts.instructions}`);
     if (result.pruned.length > 0) console.log(`- Pruned stale files: ${result.pruned.length}`);
     if (!dryRun) console.log(`Manifest: ${displayPath(MANIFEST_PATH)}`);

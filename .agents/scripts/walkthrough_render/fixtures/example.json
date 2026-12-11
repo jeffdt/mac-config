@@ -1,20 +1,20 @@
 {
   "pr": {
-    "owner": "klaviyo",
+    "owner": "acme",
     "repo": "ai-assistant",
     "number": 2147,
     "title": "Add forms list tool to the LLM assistant",
-    "author": "andrewklaviyo",
-    "head_branch": "andrewklaviyo/forms-list-tool",
+    "author": "alex-dev",
+    "head_branch": "alex-dev/forms-list-tool",
     "base_branch": "main",
     "additions": 412,
     "deletions": 87,
     "files_changed": 7,
     "state": "Ready for review",
-    "url": "https://github.com/klaviyo/ai-assistant/pull/2147",
+    "url": "https://github.com/acme/ai-assistant/pull/2147",
     "ticket": {
-      "id": "AMPSS-1284",
-      "url": "https://linear.app/klaviyo/issue/AMPSS-1284"
+      "id": "PROJ-1284",
+      "url": "https://linear.app/acme/issue/PROJ-1284"
     },
     "updated_at": "2026-05-26"
   },
@@ -57,7 +57,7 @@
       "title": "The forms list tool",
       "category": "Core logic",
       "files": [
-        "klaviyo/ai_assistant/tools/forms.py"
+        "acme/ai_assistant/tools/forms.py"
       ],
       "intro": "The shim. Maps tool args to <code>FormFilters</code>, calls the service, shapes the response. Small but load-bearing \u2014 the single seam between the LLM's free-form intent and the typed service contract.",
       "additions": 47,
@@ -79,8 +79,8 @@
           "id": 2,
           "type": "concern",
           "summary": "Unresolved thread on <code>status_filter</code> default",
-          "body": "<p>Existing comment from <code>@andrewklaviyo</code>: \"Confirming this default behavior with Tyler in the ticket.\" If Tyler comes back with \"no filter should mean all statuses,\" the LIVE default flips. Stub mode masks this locally because <code>_StubFormsService</code> ignores filters entirely.</p>",
-          "evidence": "https://github.com/klaviyo/ai-assistant/pull/2147#discussion_r2851047",
+          "body": "<p>Existing comment from <code>@alex-dev</code>: \"Confirming this default behavior with Tyler in the ticket.\" If Tyler comes back with \"no filter should mean all statuses,\" the LIVE default flips. Stub mode masks this locally because <code>_StubFormsService</code> ignores filters entirely.</p>",
+          "evidence": "https://github.com/acme/ai-assistant/pull/2147#discussion_r2851047",
           "evidence_kind": "source",
           "recommend_fix": false,
           "anchor": {
@@ -89,15 +89,15 @@
           },
           "thread": {
             "status": "unresolved",
-            "url": "https://github.com/klaviyo/ai-assistant/pull/2147#discussion_r2851047",
-            "author": "andrewklaviyo"
+            "url": "https://github.com/acme/ai-assistant/pull/2147#discussion_r2851047",
+            "author": "alex-dev"
           }
         },
         {
           "id": 3,
           "type": "suggestion",
           "summary": "Missing <code>ChannelType</code> import",
-          "body": "<p><code>ChannelType</code> is exported from <code>klaviyo.forms.forms_service.__all__</code> and is the type of <code>FormListItem.channel_type</code>, but it's not imported in <code>forms.py</code>. Works at runtime via attribute access, but the import block is asymmetric with <code>FormStatus</code> / <code>FormType</code>. Add it for consistency.</p>",
+          "body": "<p><code>ChannelType</code> is exported from <code>acme.forms.forms_service.__all__</code> and is the type of <code>FormListItem.channel_type</code>, but it's not imported in <code>forms.py</code>. Works at runtime via attribute access, but the import block is asymmetric with <code>FormStatus</code> / <code>FormType</code>. Add it for consistency.</p>",
           "evidence": "forms.py:19-26 imports FormCursor/FormFilters/FormListItem/FormSearchResponse/FormStatus/FormType but not ChannelType; _shape_form uses form.channel_type.value; forms_service/__init__.py:4 exposes ChannelType in __all__.",
           "evidence_kind": "evidence",
           "recommend_fix": true,
@@ -120,7 +120,7 @@
         }
       ],
       "strengths": [
-        "<code>RetryableKlaviyoError</code> before <code>KlaviyoClientError</code> in the except chain is correctly ordered with the diamond-inheritance reason commented.",
+        "<code>RetryableAcmeError</code> before <code>AcmeClientError</code> in the except chain is correctly ordered with the diamond-inheritance reason commented.",
         "<code>_resolve_cursor</code> uses exact-equality (<code>set(cursor.keys()) != expected_keys</code>) rather than subset checks, closing the \"LLM invents a cursor field\" hallucination vector.",
         "SSE <code>tool_call_start</code> / result events paired on every path; <code>emit_tool_error</code> always emits a result event before returning.",
         "<code>FormsClient</code> Protocol structurally types only the one method actually used, keeping the mock surface minimal.",
@@ -132,7 +132,7 @@
       "title": "Tool registration",
       "category": "API surface",
       "files": [
-        "klaviyo/ai_assistant/tools/__init__.py"
+        "acme/ai_assistant/tools/__init__.py"
       ],
       "intro": "Wires <code>forms_list</code> into the tool registry so the LLM can discover and call it.",
       "additions": 6,
@@ -166,7 +166,7 @@
       "intro": "Coverage for argument resolution, filter building, response shaping, and error paths. Uses a protocol-based mock so the upstream <code>FormsService</code> isn't required.",
       "additions": 218,
       "deletions": 0,
-      "diff": "@@ -0,0 +1,80 @@\n+from unittest.mock import Mock\n+import pytest\n+from klaviyo.ai_assistant.tools.forms import FormsTool, FormsClient\n+\n+\n+class TestResolveLimit:\n+    def test_none_returns_default(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(None) == DEFAULT_LIMIT\n+\n+    def test_in_range(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(25) == 25\n+\n+    def test_above_max_clamps(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(MAX_LIMIT + 100) == MAX_LIMIT\n",
+      "diff": "@@ -0,0 +1,80 @@\n+from unittest.mock import Mock\n+import pytest\n+from acme.ai_assistant.tools.forms import FormsTool, FormsClient\n+\n+\n+class TestResolveLimit:\n+    def test_none_returns_default(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(None) == DEFAULT_LIMIT\n+\n+    def test_in_range(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(25) == 25\n+\n+    def test_above_max_clamps(self):\n+        tool = FormsTool(client=Mock(spec=FormsClient))\n+        assert tool._resolve_limit(MAX_LIMIT + 100) == MAX_LIMIT\n",
       "findings": [
         {
           "id": 7,
@@ -193,7 +193,7 @@
       "title": "Stub service",
       "category": "Dev support",
       "files": [
-        "klaviyo/ai_assistant/tools/_stubs.py"
+        "acme/ai_assistant/tools/_stubs.py"
       ],
       "intro": "<code>_StubFormsService</code> returns canned data so the assistant works in dev environments where the real <code>FormsService</code> isn't reachable.",
       "additions": 64,

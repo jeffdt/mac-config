@@ -19,7 +19,7 @@ Analyze the recent conversation output and identify the most relevant command(s)
 ## Decision process
 
 **If a hint was provided** (`$ARGUMENTS` is not empty): Use the hint to match against candidates. The hint is a fuzzy keyword — match it against tool names, CLI names, partial command text, or any identifying word in the candidates. For example:
-- `cli` or `klaviyocli` → match a `klaviyocli` command
+- `gh` → match a `gh` (GitHub CLI) command
 - `op` or `1pass` → match an `op` (1Password CLI) command
 - `git` → match a git command
 - `url` → match a URL

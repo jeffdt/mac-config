@@ -1,0 +1,7 @@
+{
+  "name": "jeff-local",
+  "owner": { "name": "jeff" },
+  "plugins": [
+    { "name": "jeff-hooks", "source": "./", "description": "Personal PreToolUse hooks" }
+  ]
+}

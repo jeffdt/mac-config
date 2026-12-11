@@ -6,8 +6,8 @@ Full detail for what the design spec produced in Step 2 (Brainstorm) must contai
 
 - Organize by repo boundary. Flag cross-repo dependencies explicitly. Identify which repo owns each contract.
 - The design spec MUST include a **Target Working Directory** per repo. Use the deepest directory whose subtree contains all planned changes for that repo, capped at service/component granularity:
-  - Monorepos (k-repo): the service directory (e.g. `~/r/k-repo/python/klaviyo/executive_business_report/insights_service`), never deeper into individual subpackages/modules
-  - Component-style repos (fender, app): the component or feature area
+  - Monorepos: the service directory (e.g. `~/r/monorepo/services/billing`), never deeper into individual subpackages/modules
+  - Component-style repos: the component or feature area
   - When uncertain or work spans the repo broadly: the repo root
 
   **Why this matters:** Claude Code loads `CLAUDE.md` files and path-scoped skills at session init by traversing up from cwd. Init-time context survives compaction; runtime discovery does not. Launching at the service/component level loads the deepest applicable `CLAUDE.md` plus all ancestors automatically.

@@ -3,10 +3,7 @@
     "code-simplifier@claude-plugins-official": true,
     "codex@openai-codex": true,
     "github@claude-plugins-official": true,
-    "kl-storytime@klaviyo-plugins": true,
     "pagerduty@claude-plugins-official": false,
-    "permissions-audit@klaviyo-plugins": true,
-    "personal-voice@klaviyo-plugins": true,
     "plugin-dev@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "pydantic-ai@claude-plugins-official": true,
@@ -107,7 +104,7 @@
             "type": "command"
           }
         ],
-        "matcher": "mcp__plugin_github_github__pull_request_review_write|mcp__plugin_github_github__update_pull_request|mcp__plugin_github_github__create_pull_request"
+        "matcher": "mcp__plugin_github_github__pull_request_review_write|mcp__plugin_github_github__update_pull_request|mcp__plugin_github_github__create_pull_request|mcp__plugin_github_github__add_issue_comment|mcp__plugin_github_github__add_reply_to_pull_request_comment"
       }
     ],
     "SessionEnd": [
@@ -207,7 +204,6 @@
       "Bash(yarn lint:*)",
       "Bash(yarn prettier:*)",
       "Bash(~/.claude/scripts/get-pr-feedback.sh:*)",
-      "Read(~/Klaviyo/projects/mcp/**)",
       "Skill(gc)",
       "Skill(gcp)",
       "Skill(gcpr)",

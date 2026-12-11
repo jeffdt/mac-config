@@ -7,7 +7,7 @@ allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(git b
 
 - Current branch: !`git branch --show-current`
 - PR info: !`gh pr view --json number,url,title,body,state,author 2>&1 || echo "NO_PR_FOUND"`
-- Ticket link: !`gh pr view --json body -q '.body' 2>/dev/null | grep -oE 'https://linear\.app/klaviyo/issue/[A-Z]+-[0-9]+' | head -1 | grep . || echo "NO_TICKET_FOUND"`
+- Ticket link: !`gh pr view --json body -q '.body' 2>/dev/null | grep -oE 'https://linear\.app/[^/]+/issue/[A-Z]+-[0-9]+' | head -1 | grep . || echo "NO_TICKET_FOUND"`
 - Working tree state: !`git status --porcelain 2>/dev/null | head -20 | grep . || echo "CLEAN"`
 
 ## Instructions
@@ -96,9 +96,9 @@ For each category include:
 
 End the reply with this exact line (plain text, no question UI):
 
-> Any questions about the findings before we decide which ones to address?
+> Any questions about the findings before we decide which ones to address? Or I can walk through them one by one.
 
-Then stop and wait for the user's reply. If the user asks questions, answer them in plain text and re-prompt with the same line. Only move to Step 5 once the user signals to proceed (e.g., "looks good", "go ahead", "proceed").
+Then stop and wait for the user's reply. If the user asks questions, answer them in plain text and re-prompt with the same line. If they want the walkthrough, or say they don't follow an item, use the `finding-walkthrough` skill on the items that need a decision (fix, defer, and any dismissal they question). Each card's outcome is a fix, plus a short reply for the thread it came from. Decisions made on the cards count as the Step 5 approvals for those items, so don't ask about them again there. Only move to Step 5 once the user signals to proceed (e.g., "looks good", "go ahead", "proceed").
 
 **Capturing dismissals during Q&A.** If the user uses this checkpoint to back out of a self-pending item — e.g., "actually skip item N", "leave that one alone", or picking a "don't change" option you offered them — record that item as **dismissed**. This is an explicit user decision and is meaningfully different from an item that silently fails later. Step 9 depends on this distinction.
 

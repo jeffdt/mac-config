@@ -3,62 +3,9 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
-import time
-
-PR_CACHE = os.path.expanduser("~/.claude/cache/statusline-pr.json")
-PR_TTL_SECONDS = 120
-
-
-def refresh_pr_cache(repo_root, branch):
-    """Look up the single open (draft or ready) PR for a branch and cache its URL."""
-    result = subprocess.run(
-        ["gh", "pr", "list", "--head", branch, "--state", "open",
-         "--json", "number,url", "--limit", "2"],
-        cwd=repo_root, capture_output=True, text=True, timeout=10,
-    )
-    if result.returncode != 0:
-        return
-    prs = json.loads(result.stdout)
-    try:
-        with open(PR_CACHE) as f:
-            cache = json.load(f)
-    except (OSError, ValueError):
-        cache = {}
-    cache[f"{repo_root}:{branch}"] = {
-        "pr": prs[0] if len(prs) == 1 else None,
-        "at": time.time(),
-    }
-    tmp = f"{PR_CACHE}.{os.getpid()}"
-    with open(tmp, "w") as f:
-        json.dump(cache, f)
-    os.replace(tmp, PR_CACHE)
-
-
-def cached_pr(repo_root, branch):
-    """Return the cached PR for a branch, kicking off a background refresh when stale.
-
-    gh takes ~0.5s, too slow for the statusline (the gateway wrapper kills it at 2s),
-    so the lookup always runs detached and the next render picks up the result.
-    """
-    try:
-        with open(PR_CACHE) as f:
-            entry = json.load(f).get(f"{repo_root}:{branch}")
-    except (OSError, ValueError):
-        entry = None
-    if not entry or time.time() - entry["at"] > PR_TTL_SECONDS:
-        subprocess.Popen(
-            [sys.executable, __file__, "--refresh-pr", repo_root, branch],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, start_new_session=True,
-        )
-    return entry["pr"] if entry else None
-
-
-if len(sys.argv) == 4 and sys.argv[1] == "--refresh-pr":
-    refresh_pr_cache(sys.argv[2], sys.argv[3])
-    sys.exit(0)
 
 # Optional work-only module (gitignored) that surfaces gateway-routed models
 try:
@@ -124,23 +71,49 @@ if len(dir_name) > 30 and ".worktrees" not in parts_path:
 
 # Get git branch (truncate if > 20 chars)
 branch = ""
-pr = None
+full_branch = ""
 try:
     result = subprocess.run(
-        ["git", "-C", cwd, "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+        ["git", "-C", cwd, "rev-parse", "--abbrev-ref", "HEAD"],
         capture_output=True,
         text=True,
         timeout=1,
     )
     if result.returncode == 0:
-        repo_root, full_branch = result.stdout.split()
-        if full_branch != "HEAD":
-            pr = cached_pr(repo_root, full_branch)
+        full_branch = result.stdout.strip()
         branch = full_branch if full_branch != "HEAD" else ""
         if len(branch) > 20:
             branch = branch[:17] + "..."
 except Exception:
     pass
+
+TICKET_DIR = os.path.expanduser("~/.claude/session-ticket")
+
+
+def ticket_settings():
+    """Machine-local ticket prefix and URL template (e.g. ORIG, https://.../{}); empty when unset."""
+    try:
+        with open(os.path.expanduser("~/.claude/statusline.local.json")) as f:
+            settings = json.load(f)
+        return settings["ticket_prefix"], settings["ticket_url"]
+    except (OSError, ValueError, KeyError):
+        return "", ""
+
+
+def current_ticket(branch_name, session_id, prefix):
+    """Ticket from the branch name, else from the file the prompt hook wrote for this session."""
+    match = re.search(rf"{re.escape(prefix)}-(\d+)", branch_name, re.IGNORECASE)
+    if match:
+        return f"{prefix.upper()}-{match.group(1)}"
+    try:
+        with open(os.path.join(TICKET_DIR, session_id)) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+ticket_prefix, ticket_url = ticket_settings()
+ticket = current_ticket(full_branch, data.get("session_id", "none"), ticket_prefix) if ticket_prefix else ""
 
 # Calculate current context window usage (accurate percentage)
 ctx = data.get("context_window", {})
@@ -162,11 +135,11 @@ if branch:
     parts.append(f"{d}·{r}")
     parts.append(f"{g}{icon_branch} {branch}{r}")
 
-# Open PR for the branch, as a clickable OSC 8 link
-if pr:
-    link = f"\033]8;;{pr['url']}\033\\#{pr['number']}\033]8;;\033\\"
+# Linear ticket for the work, as a clickable OSC 8 link
+if ticket:
+    link = f"\033]8;;{ticket_url.format(ticket)}\033\\{ticket}\033]8;;\033\\"
     parts.append(f"{d}·{r}")
-    parts.append(f"{c}PR {link}{r}")
+    parts.append(f"{c}{link}{r}")
 
 # Context usage with icon (red at 90%+)
 parts.append(f"{d}·{r}")

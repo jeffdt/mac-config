@@ -144,14 +144,12 @@ while (( $# >= 4 )); do
   cmd=$(build_launch_cmd "$repo" "$prompt" "$branch" "$subdir")
   label=$(basename "$repo")
   # Window title: drop any `:base_branch` suffix, then the "owner/" prefix and
-  # a leading "ticket-NNN-" segment, then trim common destination qualifiers,
-  # so multiple sessions in one repo are distinguishable and readable (e.g.
-  # jeffdt/ampss-375-delstrat-rehome-amplify-success -> delstrat-rehome).
+  # a leading "ticket-NNN-" segment, so multiple sessions in one repo are
+  # distinguishable and readable (e.g. jeffdt/proj-375-drain-queue -> drain-queue).
   # Falls back to the repo name.
   title=${branch%%:*}
   title=${title#*/}
   if [[ $title =~ ^[a-z]+-[0-9]+-(.+)$ ]]; then title=${BASH_REMATCH[1]}; fi
-  title=${title%-amplify-success}; title=${title%-amplify-cs}; title=${title%-region-aware}
   title=${title:-$label}
 
   case $mode in

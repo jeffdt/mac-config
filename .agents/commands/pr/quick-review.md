@@ -35,7 +35,7 @@ Start with exactly one verdict line:
 A claim that decides the verdict (security, happy path, blast radius) must be checked before you give it. "I couldn't confirm X" is not allowed when X can be reached by reading code, running a short local script, or querying GitHub.
 
 Cross-repo dependencies are among the most valuable things to check. When the change needs an env var, secret, appfile entry, IAM grant, or other infra (usually in infrastructure-deployment), or the description says a companion PR handles it, confirm that:
-- Linked or companion PRs: `gh pr view <n> --repo klaviyo/<repo>` for state, `gh pr diff <n> --repo klaviyo/<repo>` for contents. Check that the names and values match what this PR's code reads, for example the exact env var name under the right prefix and nesting delimiter.
+- Linked or companion PRs: `gh pr view <n> --repo <org>/<repo>` for state, `gh pr diff <n> --repo <org>/<repo>` for contents. Check that the names and values match what this PR's code reads, for example the exact env var name under the right prefix and nesting delimiter.
 - Already-merged config: read it from the local checkout under `~/r/<repo>` without touching its working tree (`git -C ~/r/<repo> fetch -q origin main`, then `git -C ~/r/<repo> show origin/main:<path>` or `git -C ~/r/<repo> grep <pattern> origin/main`).
 - If the companion change is missing, unmerged when it must land first, or doesn't match the code, that is a blocker.
 

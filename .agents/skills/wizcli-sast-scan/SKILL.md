@@ -44,6 +44,6 @@ Stdout also prints a table with name, rule, path, start line, severity, and CWE.
 
 ## Known limits
 
-- Verified once, on k-repo PR 75662: the local scan reproduced the PR's 2 Medium findings exactly. Rules and thresholds may differ from the GitHub App in other cases.
+- Verified once, on a real PR: the local scan reproduced the PR's 2 Medium findings exactly. Rules and thresholds may differ from the GitHub App in other cases.
 - The `wizcli` exit code and auth expiry behavior are unverified.
 - Scanning a whole large repo was not tried.

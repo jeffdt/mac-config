@@ -19,7 +19,7 @@ Spawn a new tab/window in the calling session's workspace (tmux or cmux), launch
 The hint takes one of three shapes. Decide which before drafting the prompt:
 
 1. **Self-contained instruction** — the hint is already a complete starter prompt. Examples: a slash command invocation (`/pr:review https://github.com/org/repo/pull/123`), a URL to act on, a discrete unambiguous task. Pass it through as the prompt body. Do NOT pad with conversation distillation; the hint is the prompt.
-2. **Focusing nudge** — the hint names a target area, repo, or angle but isn't a full instruction. Example: "fender CSRF token handling". Distill from the current conversation using the hint as a focus, the same way `/handoff:dispatch` does.
+2. **Focusing nudge** — the hint names a target area, repo, or angle but isn't a full instruction. Example: "web-ui CSRF token handling". Distill from the current conversation using the hint as a focus, the same way `/handoff:dispatch` does.
 3. **Empty** — no hint provided. Distill the prompt from the conversation as a whole, in the spirit of `/handoff:dispatch`. If the conversation has no clear handoff-worthy thread, ask the user what they want spawned rather than guessing.
 
 When in doubt between (1) and (2): if the hint by itself would make sense as the entire opening message of a fresh Claude session, treat it as (1).
@@ -30,21 +30,23 @@ Before spawning, decide:
 
 - **Target repo / cwd** — the directory the spawned tab should `cd` into before launching Claude.
 
-  Default to the most-specific work area inside the invoking session's repo, not the repo root. Use the same granularity rule as planning: service level for monorepos (e.g. `~/r/k-repo/python/klaviyo/executive_business_report/insights_service`), component/feature area for component-style repos (e.g. `~/r/fender/src/components/foo`), repo root when the work is broad or unfocused.
+  Default to the most-specific work area inside the invoking session's repo, not the repo root. Use the same granularity rule as planning: service level for monorepos (e.g. `~/r/monorepo/services/billing`), component/feature area for component-style repos (e.g. `~/r/web-ui/src/components/foo`), repo root when the work is broad or unfocused.
 
-  Sources for inferring the work area: file paths mentioned in the hint, files Claude has read or edited recently in this conversation, the deepest common ancestor of those paths capped at the service/component level. If the hint redirects to another repo ("spawn in fender for..."), apply the same granularity logic in that repo.
+  Sources for inferring the work area: file paths mentioned in the hint, files Claude has read or edited recently in this conversation, the deepest common ancestor of those paths capped at the service/component level. If the hint redirects to another repo ("spawn in web-ui for..."), apply the same granularity logic in that repo.
 
   **Why this matters:** Claude loads `CLAUDE.md` and path-scoped skills at init, walking up from cwd. Init-time context survives compaction; runtime discovery does not. A service-level cwd loads service + ancestor `CLAUDE.md` files automatically; the repo root misses all of them.
-- **Bash command for the tab** — the shell incantation that runs in the new tab. Default: `cd "$repo" && claude < "$prompt_path"`. If the use case needs more (e.g. a worktree via `wt switch --create <branch> -x 'claude < "$prompt_path"'`, env setup), compose the bash inline; this is where branch/worktree setup belongs, never in the prompt. The command is intentionally not scripted — be explicit about what runs.
+- **Bash command for the tab** — the shell incantation that runs in the new tab. Default: `cd "$repo" && claude <flags> < "$prompt_path"`. If the use case needs more (e.g. a worktree via `wt switch --create <branch> -x sh -- -c 'cd <subdir> && claude <flags> < "$prompt_path"'`, env setup; `wt -x` runs a program directly, not through a shell, so `cd`, `&&` and `<` need the explicit `sh -- -c`), compose the bash inline; this is where branch/worktree setup belongs, never in the prompt. The command is intentionally not scripted — be explicit about what runs.
+
+  **Always pass the flags explicitly.** The user's interactive `claude` is a shell alias that adds them, but `mux spawn` commands and `sh -c` don't load aliases, so a bare `claude` launches on the default model. Write them out literally in the command (don't use a variable): `--model claude-opus-5-5 --disallowedTools "Artifact,ArtifactComments,ArtifactData,ArtifactCheck"`. If the alias changes (`type claude`), update this line to match. Also pass `--name "<tab title>"` so the session's display name (what `ListAgents`, debriefs and `/resume` show) matches its tab instead of an auto-generated one like `my-repo-a6`.
 - **Tab title** — short label passed as `--title` to `mux spawn`. The goal is for the user to glance at the tab strip and know *which subject* each tab is about, not just which command is running. Kebab-case, no spaces, terminal-friendly.
 
-  If the hint already names the subject (e.g. "fender CSRF token handling"), derive directly: `fender-csrf`.
+  If the hint already names the subject (e.g. "web-ui CSRF token handling"), derive directly: `web-ui-csrf`.
 
   If the hint is an opaque reference the orchestrator hasn't actually looked at yet — a bare PR URL, ticket ID, Sentry issue, etc. — do a small lookup first to get a topical keyword before naming the tab. One `gh pr view N --json title` (or equivalent) per spawn is cheap and turns `pr-review-12345` into `review-cache-ttl-12345` — much easier to scan in the tab strip when several tabs are open. Do this triage during spawn-plan preparation, before showing the user the plan.
 
-  Avoid title patterns that only encode the command and ID (`pr-review-12345`, `walkthrough-k-repo-29508`) when N>1 spawns are happening — they're indistinguishable in the tab strip.
+  Avoid title patterns that only encode the command and ID (`pr-review-12345`, `walkthrough-monorepo-29508`) when N>1 spawns are happening — they're indistinguishable in the tab strip.
 
-  Every title in a batch must be unique, and so must every title compared with the windows already in the target session (`mux list tabs`). When spawns share a subject (one feature across several repos, for example), lead with the part that differs, such as the repo or role: `infra-ops-console` and `k-repo-ops-console`, never two `pika-ops-console`. The branch name is not a tab title.
+  Every title in a batch must be unique, and so must every title compared with the windows already in the target session (`mux list tabs`). When spawns share a subject (one feature across several repos, for example), lead with the part that differs, such as the repo or role: `infra-ops-console` and `api-ops-console`, never two `ops-console`. The branch name is not a tab title.
 - **Prompt body** — the text to write to a temp file and pipe into Claude. From step above.
 
 ## Confirm before spawning
