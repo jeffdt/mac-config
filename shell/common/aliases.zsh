@@ -7,6 +7,7 @@ alias claudeh='claude --model haiku'
 alias c1='claude -p --model haiku  --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # fastest
 alias c2='claude -p --model sonnet --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # balanced
 alias c3='claude -p --model opus   --allowedTools Edit,Write,Read,Glob,Grep,Skill,Agent --'  # most capable
+alias cfeedback='cd ~/.agents && claude -n agent-feedback "/agents:feedback-desk"'  # agent-feedback desk
 
 alias cdc='cd ~/.claude'
 alias cds='cd ~/shell'
