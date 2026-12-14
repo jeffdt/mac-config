@@ -1,6 +1,6 @@
 ---
 name: github-pr-routing
-version: 1.1.0
+version: 1.2.0
 description: This skill should be used when performing any GitHub PR operation in the main conversation — creating, reading, updating, reviewing, or commenting on pull requests. Routes operations to gh CLI (when a native subcommand exists) or GitHub MCP (when it doesn't). Also use when tempted to reach for gh api, which is hard-denied in permissions.
 ---
 
@@ -37,9 +37,12 @@ description: This skill should be used when performing any GitHub PR operation i
 | Review submissions list | `pull_request_read` | `method: "get_reviews"` |
 | Reply to a review comment | `add_reply_to_pull_request_comment` | No gh subcommand for threaded replies |
 | Pending review management | `pull_request_review_write` | Create/submit/delete pending reviews |
+| Resolve / unresolve a review thread | `pull_request_review_write` | `method: "resolve_thread"` / `"unresolve_thread"`, `threadId` = the `PRRT_...` id from `get_review_comments`. The schema still requires `owner`/`repo`/`pullNumber`; pass them. |
 | Add inline comment to pending review | `add_comment_to_pending_review` | Line-level review comments |
 
 MCP tool names are shorthand — full prefix is `mcp__plugin_github_github__`.
+
+A deferred tool's name can undersell it: load its schema with ToolSearch and read the method list before deciding a tool can't do something.
 
 MCP tools require `owner` and `repo` parameters. Derive once from `gh repo view --json owner,name` and reuse from conversation context.
 
