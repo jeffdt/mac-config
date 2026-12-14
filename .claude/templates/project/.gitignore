@@ -36,3 +36,4 @@ drafts/
 
 # Personal local overrides stay ignored even though *.md is tracked above
 AGENTS.local.md
+CLAUDE.local.md

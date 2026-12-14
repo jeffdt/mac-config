@@ -97,7 +97,7 @@ Write `~/p/<PROJECT_NAME>/.claude/settings.json` (the shared, committed starter 
 
 ### 5c: `AGENTS.md`
 
-Write `~/p/<PROJECT_NAME>/AGENTS.md`. This is the vendor-neutral home for all agent-facing instructions; Claude Code and other tools read it natively. The personal, gitignored counterpart is `AGENTS.local.md` (5d).
+Write `~/p/<PROJECT_NAME>/AGENTS.md`. This is the vendor-neutral home for all agent-facing instructions; Claude Code and other tools read it natively. The personal, gitignored counterpart is `AGENTS.local.md` (5d), which Claude Code reads only through the `CLAUDE.local.md` import written there.
 
 ```markdown
 # <PROJECT_NAME>
@@ -169,6 +169,12 @@ Write `~/p/<PROJECT_NAME>/AGENTS.local.md` (gitignored; personal, project-specif
 # <PROJECT_NAME> (personal notes)
 
 Personal notes for this project. Not committed to git.
+```
+
+Claude Code loads `AGENTS.md` but not `AGENTS.local.md`, so also write `~/p/<PROJECT_NAME>/CLAUDE.local.md` (gitignored) containing only the import line:
+
+```markdown
+@AGENTS.local.md
 ```
 
 ### 5e: `.gitignore`
