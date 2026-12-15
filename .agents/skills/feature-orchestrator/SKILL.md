@@ -1,6 +1,6 @@
 ---
 name: feature-orchestrator
-version: 1.4.0
+version: 1.5.0
 description: "Use when this session should coordinate several tickets that belong to one feature, with one worker Claude session per ticket in its own tmux window and worktree: 'be the orchestrator', 'orchestrate this feature', 'coordinate these tickets', 'spawn a worker for this ticket', 'where are we' in a coordinator session, or /project:orchestrate. Covers the status file, worker starter prompts, DECISION lines from workers, closing finished workers, and how to bring the user up to speed. Not for driving a whole Linear project through subagents."
 ---
 
@@ -41,7 +41,8 @@ Read `~/.agents/local/references/feature-orchestrator.md` when it exists: it hol
 - Verify before claiming: check ticket status, PR state and release state live before saying something is in a state. `status.md` lines go stale.
 - Before suggesting the user go back to a teammate, vet the ask against the teammate's real need: their ticket, comments, PRs or branches, and any query or dashboard they rely on. Say exactly what you checked and the exact question, if one is still needed. Write any question for a teammate in plain English and say why it matters.
 - Run Slack searches and channel reads in a subagent.
-- Slack drafts go to the scratchpad and the clipboard; post only when the user says so.
+- Slack drafts go to the scratchpad and the clipboard; post only when the user says so, unless the employer reference lets workers post that kind of message on their own.
+- Workers run to the next gate on their own. Raise a NEEDS JEFF item for a gate or a stuck worker, not for a milestone a worker reached on its own.
 
 ## Roll-up
 
@@ -54,4 +55,4 @@ Every ticket's PRs in one punch list, built on the `pr-punch-list` skill (its ch
 
 ## Closing out tickets
 
-Run the release check yourself once a ticket's last PR merges, and move the ticket to its done state after the user's OK, following the employer reference for how that works. Note any post-deploy checks a ticket still needs and do them before closing it.
+Run the release check yourself once a ticket's last PR merges, and move the ticket to its done state, following the employer reference for when that needs the user's OK. Note any post-deploy checks a ticket still needs and do them before closing it.

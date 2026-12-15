@@ -1,6 +1,6 @@
 Plan <TICKET>: <ticket URL>
 
-Read the ticket from scratch: its description, comments, agent notes and linked tickets. Work out the scope and your own implementation plan from it, then show Jeff the plan and stop for his approval before writing code. Nothing below describes the ticket. It's project context that the ticket doesn't contain.
+Read the ticket from scratch: its description, comments, agent notes and linked tickets. Treat its claims as things to check, not facts. Work out the scope and your own implementation plan from it, then show Jeff the plan and stop for his approval before writing code. Nothing below describes the ticket. It's project context that the ticket doesn't contain.
 
 - Base: <branch>. <Blockers and their state; if this builds on an unmerged PR, say to build against it and rebase once it merges.>
 - <Sibling sessions open on tickets that touch the same files, with their PRs; expect to coordinate.>
@@ -10,4 +10,4 @@ Read the ticket from scratch: its description, comments, agent notes and linked 
 - When Jeff decides something in this window, send the orchestrator one line: `DECISION: <what Jeff decided>`.
 - The project map is at <paths>.
 
-At each milestone (plan done, PR up, PR ready for review), debrief with `/handoff:debrief --target <orchestrator session name>`.
+After Jeff approves the plan, carry the ticket forward on your own as the employer pipeline bullets above say; don't stop to ask what's next. At each milestone (plan done, PR up, e2e result, posted for review, merged), and whenever you stop for Jeff, debrief with `/handoff:debrief --target <orchestrator session name>`.
