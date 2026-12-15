@@ -1,6 +1,6 @@
 ---
 description: "Review-fix-review loop: temper a PR (or a branch with no PR yet) through repeated cycles until it's solid, running autonomously and interrupting only on surprises"
-allowed-tools: Bash, mcp__plugin_linear_linear__*, Read, Edit, Write, Grep, Glob, Task, AskUserQuestion
+allowed-tools: Bash, ToolSearch, Read, Edit, Write, Grep, Glob, Task, AskUserQuestion
 runInPlanMode: false
 ---
 
@@ -35,6 +35,7 @@ The user wants fixes made while they are away, so work through routine rounds wi
 1. **A contradiction.** A finding is Contested (the reviewer re-flagged something already in the manifest); a planned fix would reverse a Fixed entry or conflict with a Declined decision, the ticket, the plan or spec; or two findings need incompatible fixes.
 2. **The change set or behavior would meaningfully change.** A fix alters behavior, a public contract or API, the data model or a migration, config or flag defaults, or concurrency, ordering or determinism semantics beyond what the PR already does; drops or narrows a ticket requirement; adds a dependency; touches a directory the original diff didn't; or the fix batch exceeds 150 changed lines or 6 files.
 3. **A surprise.** The reviewer rates a finding as a possible security hole or data loss; a finding has several reasonable fixes with different tradeoffs and no clear pick; tests fail in a way the fix doesn't explain, or still fail after one repair attempt; a round has more Must Fix items than the one before it; or the loop reaches round 6 without converging.
+4. **The judge disagrees.** A Codex judge run (see PLAN) rules against a call the plan made on its own: it finds a declined finding real, or a planned fix wrong or against the ticket.
 
 If none of these is true, print the plan, record it in the manifest as auto-approved, and continue. After the user answers an interrupt, record the decision in the manifest so it isn't asked again.
 
@@ -122,6 +123,8 @@ Then route:
 ### PLAN
 
 Write a numbered plan listing each finding and its concrete fix. Call out any Contested findings separately with the original decision and the reviewer's new objection.
+
+**Judge the decisions that matter.** Run a Codex judge (the `codex-review` skill, "Judge a decision") on up to 3 items per round, in this order: items that will go to the user as interrupt cards; Must fix findings the plan declines or skips; Must fix fixes in an auto-approved plan that are more than a one-line change. Skip Low-hanging fruit and Skip items. Give each decision its own run so it gets full depth; put two in one run only when they touch the same code path. Start the runs together in the background (`run_in_background`, at most 3 at once), then fix the items that aren't being judged while they run, and pick up the judged items once their verdicts are in. If a run is killed (exit 137), run the rest one at a time. When Codex is the only reviewer that raised a finding, confirm it's real yourself in the code and tell the judge to skip its question 1, so Codex doesn't grade its own finding; it still judges the fix and the ticket. Record each verdict in the manifest next to its item, and fold it into the item's card (with any correction to the plan's reasoning) when one goes to the user.
 
 Run the interrupt check from "Interrupting the user" against the plan.
 

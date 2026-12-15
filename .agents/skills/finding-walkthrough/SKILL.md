@@ -1,6 +1,6 @@
 ---
 name: finding-walkthrough
-version: 1.0.0
+version: 1.1.0
 description: "Use to walk the user through suggested changes one at a time so they can make a decision on each: review findings, bot comments (review bots, Codex), human reviewer comments, an internal review of their own PR, or a Claude e2e test report. Triggers: \"walk me through these\", \"one by one\", \"break it down\", \"deep dive\", \"I don't understand these questions\", \"explain the tradeoff\", or a calling flow (reviewing-prs, /pr:temper, /pr:feedback) that hands findings to the user for a decision. Works for the user's own PR (the outcome is a fix) and someone else's (the outcome is a comment)."
 ---
 
@@ -32,6 +32,8 @@ One finding per message. Order: whatever blocks merge first, then the rest by im
 - **What we'd ship.** On the user's PR: the fix in one or two lines, plus the thread reply if there is one. On someone else's PR: the comment draft, copy-ready.
 
 End with one question that a short reply answers ("A or B?", "Fix it?"). Then stop and wait.
+
+When the user wants a second opinion on a card, offer a Codex judge run (the `codex-review` skill, "Judge a decision"). Then update the card with the verdict, and say plainly where its original reasoning or fix was wrong.
 
 ## Writing rules
 
