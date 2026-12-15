@@ -1,6 +1,6 @@
 ---
 description: Triage and address PR review feedback from humans and bots
-allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(git branch:*), Bash(git add:*), Bash(git commit:*), Bash(git checkout:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh repo view:*), Bash(gh api:*), Bash(~/.claude/scripts/get-pr-feedback.sh:*), mcp__plugin_linear_linear__*, AskUserQuestion, Task
+allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(git branch:*), Bash(git add:*), Bash(git commit:*), Bash(git checkout:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh repo view:*), Bash(gh api:*), Bash(~/.claude/scripts/get-pr-feedback.sh:*), ToolSearch, AskUserQuestion, Task
 ---
 
 ## Pre-computed Context
@@ -130,7 +130,7 @@ Each implementation subagent should:
 ### Step 7: Create Linear Tickets for Deferrals
 
 For each deferred item the user chose to ticket:
-- Use `mcp__plugin_linear_linear__save_issue` to create a ticket
+- Create a Linear ticket with whichever Linear MCP tool this session has (find it with ToolSearch if it's deferred)
 - Title: brief description of the feedback
 - Description: include the original reviewer comment, file path, and a link to the PR
 - Ask for the team name if not obvious from context (or infer from the ticket already linked to the PR)
