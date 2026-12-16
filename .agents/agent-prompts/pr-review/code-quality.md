@@ -11,6 +11,12 @@ Do NOT review: security vulnerabilities, performance/scalability, or architectur
 
 ## What to Look For
 
+### Matches the repo's prior art
+The repo's own habits beat general taste. For each changed file, read the repo's rule files (`AGENTS.md`/`CLAUDE.md`, and any repo skill on writing tests or code) and 2 or 3 sibling files of the same kind (same package, layer or test base class). Flag where the change departs from them, citing the sibling file or rule as evidence:
+- Test structure: required labels (such as Arrange/Act/Assert), test naming, one test per case vs parametrized, fixture and harness reuse, assertion style
+- Comment density and kind, and docstrings
+- Extracting helpers vs keeping code inline, and constants vs inline literals
+
 ### Naming and Readability
 - Variable names that clearly communicate purpose and type
 - Function names that describe what they do (verb-based for actions, noun-based for getters)
