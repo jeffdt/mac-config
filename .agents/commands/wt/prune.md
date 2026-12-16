@@ -39,6 +39,8 @@ Get a branch's PR state once and reuse it: `gh pr list --repo <org/repo> --head 
 
 Only delete a branch when it is merged. Every other removal keeps the local branch. Never pass `-f`, so wt refuses a worktree with uncommitted changes. Removing a clean worktree loses nothing.
 
+Keep, as if dirty, any worktree with files in `plans/` or `specs/` (gitignored, so `wt` doesn't count them as changes). A branch whose reflog has a single entry (`git -C <repo> reflog show refs/heads/<branch> | wc -l` is 1) has never been committed to; `wt` calls it `integrated`, but it isn't merged, so don't treat it as merged. For the orphan rule, measure age from the newer of the last commit and the last reflog entry (`git -C <repo> log -g -1 --format=%ct refs/heads/<branch>`), so a branch created today from an old commit isn't an orphan.
+
 For each clean worktree with a branch:
 
 | Condition | Command | Log reason |

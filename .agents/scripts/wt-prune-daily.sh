@@ -6,9 +6,14 @@
 # the local branch, and removal is never forced, so wt refuses to touch a
 # worktree with uncommitted changes. Removing a clean worktree loses nothing.
 #
+# A branch with no commits since it was created counts as "integrated" to wt,
+# and plans/ and specs/ are gitignored, so neither makes a worktree look in use.
+# Both are kept: a worktree with files there, or a never-committed branch, is
+# only removed as an orphan once its branch has been untouched for ORPHAN_DAYS.
+#
 #   clean + merged (wt integrated, or GitHub PR merged)  -> remove, delete branch
 #   clean + GitHub PR closed                             -> remove, keep branch
-#   clean + no upstream + last commit > ORPHAN_DAYS      -> remove, keep branch
+#   clean + no upstream + branch untouched > ORPHAN_DAYS -> remove, keep branch
 #   anything else older than AGING_DAYS                  -> flag as aging
 #
 # Aging worktrees are written to $REPORT and announced with a Hammerspoon
@@ -80,9 +85,9 @@ for repo in "$REPOS_ROOT"/*/; do
         (if ([.worktree.changes | to_entries[] | select(.value == true)] | length) > 0 then "dirty" else "clean" end),
         (if .upstream then "upstream" else "local" end),
         (.display.state // "") ]
-    | @tsv') || continue
+    | join("|")') || continue
 
-  while IFS=$'\t' read -r branch path age tree upstream state; do
+  while IFS='|' read -r branch path age tree upstream state; do
     [[ -z "$path" ]] && continue
     name="${branch:-(detached) $(basename "$path")}"
 
@@ -96,7 +101,19 @@ for repo in "$REPOS_ROOT"/*/; do
       continue
     fi
 
-    if [[ "$state" == "integrated" ]]; then
+    if [[ -n "$(ls -A "$path/plans" "$path/specs" 2>/dev/null)" ]]; then
+      (( age > AGING_DAYS )) && aging+=("$(basename "$repo")|$name|$age|files in plans/ or specs/")
+      continue
+    fi
+
+    # Last reflog entry covers branch creation, commits and resets, unlike commit age.
+    touched=$(git -C "$repo" log -g -1 --format=%ct "refs/heads/$branch" 2>/dev/null || echo 0)
+    touched_age=$(( ($(date +%s) - ${touched:-0}) / 86400 ))
+    (( touched_age < age )) && age=$touched_age
+    never_committed=0
+    (( $(git -C "$repo" reflog show "refs/heads/$branch" 2>/dev/null | wc -l) <= 1 )) && never_committed=1
+
+    if [[ "$state" == "integrated" && "$never_committed" == 0 ]]; then
       remove_worktree "$repo" "$branch" -D "merged"
       continue
     fi
