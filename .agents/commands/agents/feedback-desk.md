@@ -29,7 +29,7 @@ Keep exactly one watcher running whenever you aren't handling a note. If it exit
 3. **Keep the fix to the reported gap.** Fix what went wrong; don't add new rules about when to act unless the note is about that. If the gap alone would have prevented the problem, stop there. Ask the user only when the note is unclear, the fix would be a big structural change, or it conflicts with something the user decided.
 4. **Implement.** Make the smallest edit, bump a skill's `version` on meaningful changes, run `agents-publish --check`, wait a few seconds, and grep the generated copy to confirm it landed (don't run `agents-publish` yourself unless the copy stays stale). If the sender saved a project-memory note that the fix now covers, delete it and its index line.
 5. **Report to the user.** What the note was about, what you changed and where (file links), and anything you didn't check. Leave changes uncommitted unless the user asks; commit through the dotfiles repo, staging exact paths only.
-6. **Clear the inbox note** only once its change is implemented, or the user drops it. Reviewing or proposing a fix doesn't count.
+6. **Clear the inbox note** only once its change is implemented, or the user drops it. Reviewing or proposing a fix doesn't count. Just before clearing, re-read it and check for `<name>-addendum*.md` files, and fold in anything new. An addendum that arrives after its note is cleared revises that change; it doesn't start a new one.
 
 ## Replies
 

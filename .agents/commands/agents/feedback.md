@@ -48,4 +48,6 @@ Don't patch the user's global skills, instructions or commands yourself as part 
 
 Write the note with the Write tool to `~/.agents/local/feedback-inbox/<YYYY-MM-DD-HHMM>-<short-kebab-topic>.md`, one file per note, never appended to another. The desk watches that folder and picks the note up within a few minutes, or when it next starts.
 
+Once sent, a note is never edited: the desk may already have read or cleared it, and it only notices new file names. To add to it (the user clarified, you learned more), write a new file named `<original name>-addendum.md` (`-addendum-2.md` and so on for more) that opens with `Addendum to <original file name>:` and holds only what's new.
+
 Confirm to the user in one line: what the note was about and the inbox file path.
