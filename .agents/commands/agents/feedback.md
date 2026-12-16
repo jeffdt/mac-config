@@ -1,10 +1,10 @@
 ---
-description: Send feedback about the agent setup (skills, instructions, tools, hooks) to the agent-feedback session
+description: Send feedback about the agent setup (skills, instructions, tools, hooks) to the feedback desk
 argument-hint: [hint]
-allowed-tools: ListAgents, SendMessage, ToolSearch, AskUserQuestion, Write
+allowed-tools: AskUserQuestion, Write
 ---
 
-Send a note to the long-running `agent-feedback` Claude Code session about something this session learned about the user's agent setup: a skill, instruction, command, hook or tool that misled you, was missing, or cost time. That session investigates the note and fixes the source so the next session gets it right. It works like a suggestion box: send the note and carry on with your own work.
+Leave a note for the feedback desk (a long-running Claude Code session started with `/agents:feedback-desk`) about something this session learned about the user's agent setup: a skill, instruction, command, hook or tool that misled you, was missing, or cost time. The desk picks up the note, investigates it and fixes the source so the next session gets it right. It works like a suggestion box: send the note and carry on with your own work.
 
 **Hint**: $ARGUMENTS
 
@@ -13,6 +13,8 @@ Send a note to the long-running `agent-feedback` Claude Code session about somet
 - Working directory: !`pwd`
 - Repo: !`git rev-parse --show-toplevel 2>/dev/null || echo "not a git repo"`
 - Branch: !`git branch --show-current 2>/dev/null || echo "none"`
+- Transcript (newest in this directory; check it is this session's): !`ls -t ~/.claude/projects/$(pwd | tr '/.' '--')/*.jsonl 2>/dev/null | head -1`
+- tmux: !`tmux display-message -p -t "$TMUX_PANE" '#S:#W' 2>/dev/null || echo "not in tmux"`
 
 ## Pick the discovery
 
@@ -36,16 +38,14 @@ Plain text, terse, written for a peer that hasn't seen this conversation. Includ
 - **What went wrong and why**: what you believed and which skill, instruction, tool description or missing guidance led you there. Say what you checked and what you didn't.
 - **What works**: the correct fact or route, if you found it.
 - **Ideas for a fix**: where you think the change belongs, framed as ideas, not prescriptions. The receiving session decides where it goes.
-- **Reply needed?**: default no. Ask for a reply only if you're blocked until the setup is fixed; say what you're waiting on.
+- **Reply needed?**: default no. Ask for a reply only if you're blocked until the setup is fixed; say what you're waiting on. The desk replies with `SendMessage` to the session named in your opening line.
 
-Open with `Feedback from the <this session's name, or repo and branch> session:`. If you relay content written by other people (a Slack thread, a PR comment), mark it as quoted.
+Open with `Feedback from the <this session's name, or repo and branch> session:`. On the next line put `Transcript: <path> (session id <id>, tmux <session:window>)` from the context above, so the desk can read how it actually went. If you relay content written by other people (a Slack thread, a PR comment), mark it as quoted.
 
 Don't patch the user's global skills, instructions or commands yourself as part of this; that's the receiving session's job. A note in your own project memory is fine.
 
 ## Send it
 
-1. Call `ListAgents` (load `SendMessage` with ToolSearch `select:SendMessage` if it's deferred).
-2. If a row is named `agent-feedback`, send the note to it with `SendMessage`. A busy target is fine; the message queues.
-3. If no row matches, or the send fails, leave the note in the inbox instead: write it with the Write tool to `~/.agents/local/feedback-inbox/<YYYY-MM-DD-HHMM>-<short-kebab-topic>.md` (one file per note, never append to another). The `agent-feedback` session reads the inbox when it starts.
+Write the note with the Write tool to `~/.agents/local/feedback-inbox/<YYYY-MM-DD-HHMM>-<short-kebab-topic>.md`, one file per note, never appended to another. The desk watches that folder and picks the note up within a few minutes, or when it next starts.
 
-Confirm to the user in one or two lines: what the note was about and where it went (sent, or the inbox file path).
+Confirm to the user in one line: what the note was about and the inbox file path.
