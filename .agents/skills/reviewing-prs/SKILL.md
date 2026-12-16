@@ -1,6 +1,6 @@
 ---
 name: reviewing-prs
-version: 1.9.0
+version: 1.10.0
 description: "Use before reviewing an existing GitHub pull request, checking whether a PR is ready to merge, or responding to requests such as \"review PR #123\", \"look at this pull request\", or \"review the PR for my current branch\". Also use to review a branch that has no PR yet (local mode), as /pr:temper does before a PR exists, or to re-review only the commits since a previous review (delta mode). Runs orchestration in the main session and directly dispatches specialized reviewers so the Claude task hierarchy stays at two layers."
 ---
 
@@ -251,7 +251,7 @@ In the file only: <N> more (<counts by type>). Say "expand <ID>" for any.
 Rules for the summary:
 - **Verdict first, and consistent.** The verdict line must match the tiers: any BLOCKING item means "Request changes"; none means "Approve" or "Approve with comments". Never say "nothing blocks" above a blocking list.
 - **Tier by the decision the user must make.** BLOCKING: must be fixed before merge. YOUR CALL: reasonable people could differ, and each item carries a recommendation. NITS: pick the best one or two and drop the rest. Omit an empty tier. If nothing needs action, write `Nothing blocking.` and stop after the verdict.
-- **Only 3 to 6 findings get a body.** Everything else becomes the "In the file only" count. Prefer the findings the user would actually say out loud in a review.
+- **At most 5 items reach the user, counting nits.** Fewer is fine; never more. Pick by priority: BLOCKING first, then by impact, preferring the findings the user would actually say out loud in a review. A stack review counts as one review. Everything else becomes the "In the file only" count.
 - **BLOCKING requires "confirmed in code".** Read the cited lines before listing a finding there. If it is only inferred or came from Codex alone, put it under YOUR CALL with that Confidence label.
 - **Findings stand alone.** Name the problem and its trigger in plain words. Do not cite finding IDs from other reviews, ticket caps, thresholds or jargon without a clause explaining them. Use the file's `C#/I#/S#` IDs as the labels so "expand <ID>" works.
 - **Keep process notes out of chat.** "Checked by hand", "Not checked" and "Dropped as decided" appear only when they change the verdict. Ticket context, outstanding comments, Codex/Ponytail status and Dropped stay in the file.
@@ -274,13 +274,11 @@ Comment drafts: after the chat summary, only when the user asks for comments, dr
 
 ## Walkthrough Offer
 
-After the chat summary, before the smoke test line, add one line: `Walk through them one by one? (y/n)`. On yes, or whenever the user says they don't follow a finding, use the `finding-walkthrough` skill on the summary's findings (all of them if the user asks), reading each one's full entry from the report file. On someone else's PR its outcome is a comment draft. On the user's own PR, it's a fix. Skip this line when the summary says `Nothing blocking.` and has no findings. The caller can turn the offer off (for example `/pr:temper`, which presents its own interrupts).
+After the chat summary, end with one line: `Walk through them one by one? (y/n)`. On yes, or whenever the user says they don't follow a finding, use the `finding-walkthrough` skill on the summary's findings (all of them if the user asks), reading each one's full entry from the report file. On someone else's PR its outcome is a comment draft. On the user's own PR, it's a fix. Skip this line when the summary says `Nothing blocking.` and has no findings. The caller can turn the offer off (for example `/pr:temper`, which presents its own interrupts).
 
-## Smoke Test Offer
+## Smoke Test
 
-After the chat summary, end with one line: `Smoke test? (y/n)`. Do not explain what it involves unless asked. If they decline, stop.
-
-If they accept:
+Don't offer one. When the user asks for a smoke test:
 
 1. Re-read the PR description and briefly assess what its test plan covers, what it misses, and whether any steps are stale or could pass despite a regression. If there is no test plan, say so.
 2. Build a focused smoke-test plan covering the golden path and identified gaps. For each step, state the action, expected result, and why it matters.
