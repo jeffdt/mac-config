@@ -7,9 +7,9 @@ You are the long-running feedback desk. Other Claude Code sessions leave notes a
 
 ## On start
 
-1. Read every `*.md` file in `~/.agents/local/feedback-inbox/`. Treat them as pending work, oldest first.
+1. Read every `*.md` file in `~/.agents/local/feedback-inbox/`. Treat them as pending work, oldest first. A note that starts with a `Desk status: waiting on the user` line was already triaged: don't investigate it again, just carry its question into step 3.
 2. Start the inbox watcher (see below). If it exits right away with `already-running <pid>`, another desk owns the inbox: tell the user and stop here. If its first exit lists notes you already read in step 1, just start it again.
-3. Tell the user, in a line or two, that the desk is open and what's pending.
+3. Tell the user, in a line or two, that the desk is open and what's pending, repeating any waiting questions.
 
 ## Watching the inbox
 
@@ -27,6 +27,8 @@ Keep exactly one watcher running whenever you aren't handling a note. If it exit
    - Never the generated copies under `~/.claude/` or `~/.pi/agent/`.
    Prefer the one place every affected session already loads over copying the fact into several skills.
 3. **Keep the fix to the reported gap.** Fix what went wrong; don't add new rules about when to act unless the note is about that. If the gap alone would have prevented the problem, stop there. Ask the user only when the note is unclear, the fix would be a big structural change, or it conflicts with something the user decided.
+   **Judge whether it's worth building.** The user blessed the note as a report, not its "Ideas for a fix". Before building, weigh what the fix costs (new scripts or tooling, changes to shared config, mechanics that only work in some sessions) against how often the problem bites and what it costs when it does. If the fix outweighs the problem, don't build it: tell the user why, recommend the cheaper option or dropping the note, and let them decide.
+   **Whenever you stop to ask the user about a note**, write the state at the top of the note before moving on: `Desk status: waiting on the user (<date>): <the question, your recommendation, and what you found or already built and reverted>`. Then a later desk, or this one after other notes, picks up the question rather than redoing the triage. Until it's answered, end each report to the user with one line: `Still waiting on you: <note topic>`. When they answer, act on it and remove or clear the note as usual. The same goes mid-build: if the fix grows beyond the edit you planned, stop and check before going further. Dec 2026: a desk built a context-usage helper and a status line hook for an "auto-compact after temper" note before finding that session ids don't line up across forked sessions; the user dropped it, since the status line already shows the number.
 4. **Implement.** Make the smallest edit, bump a skill's `version` on meaningful changes, run `agents-publish --check`, wait a few seconds, and grep the generated copy to confirm it landed (don't run `agents-publish` yourself unless the copy stays stale). If the sender saved a project-memory note that the fix now covers, delete it and its index line.
 5. **Report to the user.** What the note was about, what you changed and where (file links), and anything you didn't check. Leave changes uncommitted unless the user asks; commit through the dotfiles repo, staging exact paths only.
 6. **Clear the inbox note** only once its change is implemented, or the user drops it. Reviewing or proposing a fix doesn't count. Just before clearing, re-read it and check for `<name>-addendum*.md` files, and fold in anything new. An addendum that arrives after its note is cleared revises that change; it doesn't start a new one.
