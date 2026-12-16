@@ -1,6 +1,6 @@
 ---
 name: feature-orchestrator
-version: 1.6.0
+version: 1.7.1
 description: "Use when this session should coordinate several tickets that belong to one feature, with one worker Claude session per ticket in its own tmux window and worktree: 'be the orchestrator', 'orchestrate this feature', 'coordinate these tickets', 'spawn a worker for this ticket', 'where are we' in a coordinator session, 'check on the sessions', 'ask the workers for status', 'what are the sessions doing', 'status check everyone', /project:orchestrate or /project:checkin. Covers the status file, worker starter prompts, DECISION lines from workers, closing finished workers, and how to bring the user up to speed. Not for driving a whole Linear project through subagents."
 ---
 
@@ -37,6 +37,8 @@ Read `~/.agents/local/references/feature-orchestrator.md` when it exists: it hol
   - **Answer here** only when this session can act on the answer itself: approve a post, close a window, move a ticket, or relay a decision to a worker that has already given you the full context.
   - **Go to a worker** when deciding needs code-level judgment or detail only that worker holds. Name the session and its tmux window by name (`<window>`, or `<session>:<window>` in another session; never an id) and give the one-line gist, for example "1710-income-wait needs your call on keeping the reminders before it can continue; answer it there (window 1710-income-wait)." Tell that worker to walk the user through it when they arrive (the `finding-walkthrough` skill fits). Its `DECISION:` line brings the answer back here.
 - Before asking, check whether a worker already has the answer: the user often decides things directly in a worker window.
+- Before listing or repeating an ask, re-check it live with one cheap check of what it depends on (`gh pr view <n> --json latestReviews,reviewDecision` for a review, the thread for a question, the ticket for a field). Workers only report at milestones, so teammates' reviews and the user's own actions elsewhere never reach you. Drop it if it's done, saying so in one line if it was on your last list.
+- An ask the user moved past without answering stays open but stops being a question: carry it in a one-line "Still open:" footer. Re-check footer items with every update: drop one when it's done (noting it once), when the user says to or says they have it, or when it no longer matters (ticket closed, PR abandoned); promote it back to a question only when its state changes so that it now blocks something or a deadline is near, not because it has been open a while. Don't end several replies in a row with the same question.
 - Keep it short. When they ask "where are we" or run `/project:status`, give the roll-up (below).
 - Verify before claiming: check ticket status, PR state and release state live before saying something is in a state. `status.md` lines go stale.
 - Before suggesting the user go back to a teammate, vet the ask against the teammate's real need: their ticket, comments, PRs or branches, and any query or dashboard they rely on. Say exactly what you checked and the exact question, if one is still needed. Write any question for a teammate in plain English and say why it matters.
