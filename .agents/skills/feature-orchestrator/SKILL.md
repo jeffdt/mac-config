@@ -1,7 +1,7 @@
 ---
 name: feature-orchestrator
-version: 1.5.0
-description: "Use when this session should coordinate several tickets that belong to one feature, with one worker Claude session per ticket in its own tmux window and worktree: 'be the orchestrator', 'orchestrate this feature', 'coordinate these tickets', 'spawn a worker for this ticket', 'where are we' in a coordinator session, or /project:orchestrate. Covers the status file, worker starter prompts, DECISION lines from workers, closing finished workers, and how to bring the user up to speed. Not for driving a whole Linear project through subagents."
+version: 1.6.0
+description: "Use when this session should coordinate several tickets that belong to one feature, with one worker Claude session per ticket in its own tmux window and worktree: 'be the orchestrator', 'orchestrate this feature', 'coordinate these tickets', 'spawn a worker for this ticket', 'where are we' in a coordinator session, 'check on the sessions', 'ask the workers for status', 'what are the sessions doing', 'status check everyone', /project:orchestrate or /project:checkin. Covers the status file, worker starter prompts, DECISION lines from workers, closing finished workers, and how to bring the user up to speed. Not for driving a whole Linear project through subagents."
 ---
 
 # Feature orchestrator
@@ -50,8 +50,17 @@ Every ticket's PRs in one punch list, built on the `pr-punch-list` skill (its ch
 
 1. Take the tickets and their PRs from `status.md`.
 2. Match the live workers in `ListAgents` and check each worker's branch (`gh pr list --head <branch>`) for PRs `status.md` doesn't list yet; add those to `status.md`.
-3. Run the punch-list checks on every PR yourself. Don't ask workers to report, so a busy or closed worker doesn't hold anything up; message one only when you can't tell which PRs are its own.
+3. Run the punch-list checks on every PR yourself. Don't ask workers to report, so a busy or closed worker doesn't hold anything up; message one only when you can't tell which PRs are its own. When the user wants the workers' own view, that's a check-in (below).
 4. Output one table with a header row per ticket (linked, with its worker's session name) and that ticket's PRs drawn as a stack under it, tickets with something blocking first. Then one **Needs you now** list across all tickets, at most three items, each naming its ticket.
+
+## Check-in
+
+When the user asks to check on the workers, or runs `/project:checkin [tickets]`, ask each one for its own view: what it's doing now, uncommitted work, open questions and calls waiting on the user, none of which GitHub shows.
+
+1. Match the live workers in `ListAgents` to tickets in `status.md` (window names are `<ticket>-<topic>`), limited to the tickets the user named, if any. Skip this session and anything that isn't a worker.
+2. Check each worker's PRs live first (state, head, checks, review, conflicts), so the message states current facts and the worker only corrects what's stale.
+3. Send one `SendMessage` per worker with `notify_when_idle: true`. Make the first line stand alone: "Status check from <this session>: where is <PR>, and what are you working on right now?" Ask for (1) current activity; (2) each PR's head, CI, bot, review and e2e state, and the pipeline stage it last recorded; (3) open items and design calls; (4) anything waiting on the user. End with "Short is fine. Don't push or tag anyone because of this message."
+4. Record each reply in `status.md` as it arrives. Once they're in (or a worker stays silent; say which), give the user one roll-up with at most three NEEDS JEFF items.
 
 ## Closing out tickets
 
