@@ -8,7 +8,7 @@ This is the canonical source for global agent resources shared across harnesses 
 - `local/references/<skill-or-command>.md`: employer- or machine-specific reference for a shared skill or command. The shared one stays generic and names this file by its full `~/.agents/local/...` path with "read it when it exists"; it is read in place, never published. Use this instead of putting work details in a shared skill (see `watch-and-notify`).
 - `skills/<name>/SKILL.md`: Agent Skills standard, frontmatter with `name`, `version` (bump on meaningful edits), `description`. Description drives skill-triggering, so write it as trigger phrases and conditions, not a summary.
 - `workflows/<name>.md`: Canonical manual workflow aliases. Frontmatter declares the generated Claude command path and the core skill; the body contains portable sequencing instructions.
-- `skills/<workflow-name>/SKILL.md`: Generated Codex wrapper for a workflow. Do not edit it; edit `workflows/<workflow-name>.md` and publish.
+- `skills/<workflow-name>/SKILL.md`: Generated Codex wrapper for a workflow. Do not edit it; edit `workflows/<workflow-name>.md` and publish. Because the wrapper lands in `skills/`, a workflow can't share a name with a hand-written skill; `agents-publish --check` fails if it does.
 - YAML frontmatter: write freeform string values, especially `description`, as double-quoted scalars and escape embedded double quotes as `\"`. An unquoted `: ` starts a YAML mapping and prevents Pi from loading the skill.
 - `commands/<path>.md`: Hand-written Claude slash commands, copied verbatim to `~/.claude/commands/<path>.md`. Prefer a `workflows/` entry when the command only wraps a skill.
 - `agents/<name>.md`: source agent prompts, published as both Claude agents and Pi subagents.

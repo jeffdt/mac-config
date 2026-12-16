@@ -539,6 +539,13 @@ function validateSources() {
     if (frontmatter && handwrittenCommands.has(`${frontmatter.claude_command}.md`)) {
       errors.push(`${displayPath(workflowFile)} claude_command collides with commands/${frontmatter.claude_command}.md`);
     }
+    // The workflow's Codex wrapper is written to skills/<name>/SKILL.md, so a hand-written skill there would be overwritten.
+    for (const skillsDir of [SOURCE_SKILLS_DIR, LOCAL_SKILLS_DIR]) {
+      const skillFile = join(skillsDir, frontmatter?.name ?? "", "SKILL.md");
+      if (frontmatter?.name && existsSync(skillFile) && !readFileSync(skillFile, "utf8").includes(`Generated from ${displayPath(workflowFile)}`)) {
+        errors.push(`${displayPath(workflowFile)} name collides with hand-written skill ${displayPath(skillFile)}; give the workflow a different name`);
+      }
+    }
   }
 
   return errors;
