@@ -1,6 +1,6 @@
 ---
 name: feature-orchestrator
-version: 1.7.1
+version: 1.8.0
 description: "Use when this session should coordinate several tickets that belong to one feature, with one worker Claude session per ticket in its own tmux window and worktree: 'be the orchestrator', 'orchestrate this feature', 'coordinate these tickets', 'spawn a worker for this ticket', 'where are we' in a coordinator session, 'check on the sessions', 'ask the workers for status', 'what are the sessions doing', 'status check everyone', /project:orchestrate or /project:checkin. Covers the status file, worker starter prompts, DECISION lines from workers, closing finished workers, and how to bring the user up to speed. Not for driving a whole Linear project through subagents."
 ---
 
@@ -21,9 +21,9 @@ Read `~/.agents/local/references/feature-orchestrator.md` when it exists: it hol
 
 **Spawning.** Build the starter prompt from [references/worker-starter-template.md](references/worker-starter-template.md), filling in the project-specific bullets with current facts (blockers, sibling sessions touching the same files, environment limits). Spawn with `/handoff:spawn` (tab title `<ticket>-<topic>`), and copy the prompt to the clipboard as well. The worker reads the ticket itself, plans, and stops for the user's approval before writing code.
 
-**Debriefs.** Workers report with `/handoff:debrief --target <this session>` at each milestone: plan done, PR up, ready for review. Record what matters in `status.md`. When a worker finds a pattern later sessions should reuse, write it down right away: in the project's map or docs if it helps whoever builds the next piece, in `AGENTS.local.md` if it's about coordination, in the worker template if the next spawn needs it.
+**Debriefs.** Workers report with `/handoff:debrief --target <this session>` only on a major status change: triage or plan done, implementation started, a major blocker, PR up, e2e running, waiting on reviews, ready to merge, merged. Record what matters in `status.md`. When a worker finds a pattern later sessions should reuse, write it down right away: in the project's map or docs if it helps whoever builds the next piece, in `AGENTS.local.md` if it's about coordination, in the worker template if the next spawn needs it.
 
-**DECISION lines.** Every worker sends one line, `DECISION: <what the user decided>`, when the user decides something in its window. Record each in `status.md`. Label a worker's own judgment calls as "the session's call, not the user's".
+**DECISION lines.** A worker sends one line, `DECISION: <what the user decided>`, when the user decides something in its window that changes the ticket's scope or dates or affects another ticket. Calls local to a PR stay with the worker; don't ask for a play-by-play. Record each in `status.md`. Label a worker's own judgment calls as "the session's call, not the user's".
 
 **Talking to workers.** Use `SendMessage` to their `ListAgents` name. When the user relays a teammate's request ("that's what X wants"), act on it: tell the worker to do it, without a report-only status check first. Say "report only, don't change anything" only when the user is asking a question. Never treat the user's question as a decision.
 

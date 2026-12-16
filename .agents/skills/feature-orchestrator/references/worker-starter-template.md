@@ -7,7 +7,7 @@ Read the ticket from scratch: its description, comments, agent notes and linked 
 - <Environment limits: what can't be exercised where, and how to validate instead.>
 - <Project rules every worker must follow, from the project's AGENTS.local.md (for example a test convention and what each debrief must say about it).>
 - <Employer PR pipeline bullets from ~/.agents/local/references/feature-orchestrator.md, if any.>
-- When Jeff decides something in this window, send the orchestrator one line: `DECISION: <what Jeff decided>`.
+- When Jeff decides something in this window that changes the ticket's scope or dates or affects another ticket, send the orchestrator one line: `DECISION: <what Jeff decided>`. Keep PR-local calls (test scope, review fixes) to yourself.
 - The project map is at <paths>.
 
-After Jeff approves the plan, carry the ticket forward on your own as the employer pipeline bullets above say; don't stop to ask what's next. At each milestone (plan done, PR up, e2e result, posted for review, merged), and whenever you stop for Jeff, debrief with `/handoff:debrief --target <orchestrator session name>`.
+After Jeff approves the plan, carry the ticket forward on your own as the employer pipeline bullets above say; don't stop to ask what's next. Only on a major status change (plan done, implementation started, a major blocker, PR up, e2e running, waiting on reviews, ready to merge, merged), debrief with `/handoff:debrief --target <orchestrator session name>`.
