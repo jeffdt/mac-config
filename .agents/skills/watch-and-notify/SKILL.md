@@ -1,22 +1,23 @@
 ---
 name: watch-and-notify
-version: 1.8.0
+version: 2.0.0
 description: "Use when the user wants to be told, with a sound, when something outside this session finishes: a PR merging or failing CI, a deploy or rollout, a build, a migration, a long job. Triggers include \"watch it\", \"tell me when it merges\", \"ping me when it lands\", \"let me know when the deploy finishes\", \"play a sound when it's done\", \"afplay when it happens\", \"monitor this\". Not for waiting on work this session started in the background; the harness already reports that."
 ---
 
 # Watch and notify
 
-`~/.claude/scripts/watch` runs a check command over and over, in the background, until the check says it's done. Then it prints the check's last output, loops a sound for 3 seconds (`Glass.aiff` on success, `Basso.aiff` on failure), and speaks one message in the system voice: "Message from <tmux session>, <window>. Message: <outcome>." (the prefix only inside tmux), e.g. "Message from agents, text-to-speech. Message: CI passed." The user juggles many sessions at once; the tmux window tells them which one fired. Use it instead of writing a polling loop by hand.
+Two scripts. `~/.claude/scripts/watch` runs a check command over and over, in the background, until the check says it's done, then prints the check's output and exits. It makes no sound. When it exits the harness wakes you: read the outcome, act on it, and only then alert the user with `~/.claude/scripts/notify`. The alert carries your verdict, not just the event: "PR has 2 new comments, both nits, pushing fixes", "Tests failed on the retry step, needs your call", "CI green, ready for e2e".
 
 ```bash
 ~/.claude/scripts/watch [-i poll-seconds] [-t timeout-seconds] -- <check command...>
+~/.claude/scripts/notify ok|bad "<verdict>"
 ```
 
-The check's last output line is read aloud, so it must be one short, plain-English sentence meant to be spoken, naming the thing and saying what happened: "my-repo PR merged", "my-repo change is live in prod", "Nightly build failed". This is a rule for every check, including ones written on the fly, and for every exit path: success, failure and still waiting ("Still waiting on my-repo dev deploy"). IDs, hashes, timestamps, URLs, pod names and failing check names go on earlier lines, which only print to the terminal. As a backstop, `watch` replaces a machine-shaped last line (over 80 characters, a URL, an ISO timestamp, a long digit run, or a mixed letter-digit token like a pod hash) with "Check succeeded" or "Check failed", which tells the user nothing, so don't rely on it. A timeout is spoken as "timed out after N minutes".
+The check's exit code decides each poll: `0` done and succeeded, `1` done and failed, anything else (use `3`) still waiting. A `-t` timeout counts as a failure. `watch` exits with the final code. The default poll is 90 seconds. Always start it with the Bash tool's `run_in_background`.
 
-The check's exit code decides each poll: `0` done and succeeded, `1` done and failed, anything else (use `3`) still waiting. A `-t` timeout counts as a failure. `watch` exits with the final code. The default poll is 90 seconds. `WATCH_OK_SOUND`, `WATCH_BAD_SOUND` and `WATCH_SECONDS` change the sounds and how long they loop; `WATCH_SAY=0` turns speech off.
+`notify` plays Glass (`ok`) or Basso (`bad`) once, then speaks "Message from <tmux session> <window>. <verdict>." (the prefix only inside tmux), so the user knows which session to go to. Use `ok` when nothing needs the user, `bad` when they need to look. Write the verdict as one short spoken sentence: no URLs, hashes or IDs. Runs of 3+ digits are read digit by digit ("1715" as "one seven one five"). Notify once per watch, after you've done whatever you can without the user. `NOTIFY_SAY=0` turns speech off.
 
-Always start it with the Bash tool's `run_in_background`, and tell the user which outcomes make which sound and what will be spoken.
+Tell the user what you're watching for and that you'll alert them after you've looked at the result.
 
 ## Built-in check: a pull request
 
@@ -24,7 +25,7 @@ Always start it with the Bash tool's `run_in_background`, and tell the user whic
 ~/.claude/scripts/watch -- ~/.claude/scripts/watch-pr-state [--until ci] <pr>   # run inside a checkout of the PR's repo
 ```
 
-Outcomes are spoken with the repo name (from the `origin` remote) so parallel PR watches are told apart. By default success is merged (spoken "my-repo PR merged"). With `--until ci`, success is every CI check finished with none failing ("my-repo PR CI passed"); use it when the user wants to know when to open a draft for review. Failure is closed without merging ("my-repo PR closed without merging") or any failing CI check on the head commit ("my-repo PR CI failed").
+The last line names the repo (from the `origin` remote). By default success is merged ("my-repo PR merged"). With `--until ci`, success is every CI check finished with none failing ("my-repo PR CI passed"); use it when the user wants to know when to open a draft for review. Failure is closed without merging ("my-repo PR closed without merging") or any failing CI check on the head commit ("my-repo PR CI failed").
 
 ## Built-in check: new comments on a PR
 
@@ -40,7 +41,7 @@ Checks tied to this machine or employer (preview environments, release trains an
 
 ## Anything else: write a small check
 
-When there's no built-in check, pass an inline one whose last output line is a spoken outcome and that exits `0`, `1` or `3`. Base it on a state the system reports, not on elapsed time. For example, a GitHub Actions run:
+When there's no built-in check, pass an inline one whose last output line says what happened and that exits `0`, `1` or `3`. Base it on a state the system reports, not on elapsed time. For example, a GitHub Actions run:
 
 ```bash
 ~/.claude/scripts/watch -i 60 -t 3600 -- bash -c '
@@ -50,7 +51,7 @@ When there's no built-in check, pass an inline one whose last output line is a s
   echo "Workflow failed"; exit 1'
 ```
 
-Give a long-running watch a `-t` so a check that never settles still ends with a sound. If the same kind of check comes up again, save it as a script next to `watch-pr-state` in `~/.agents/scripts/` instead of retyping it. A check tied to an employer goes in `~/.agents/local/scripts/` and gets a section in the local checks file above.
+Give a long-running watch a `-t` so a check that never settles still wakes you. If the same kind of check comes up again, save it as a script next to `watch-pr-state` in `~/.agents/scripts/` instead of retyping it. A check tied to an employer goes in `~/.agents/local/scripts/` and gets a section in the local checks file above.
 
 ## Gotchas
 

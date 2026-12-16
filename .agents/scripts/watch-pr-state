@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One check of a PR, for `watch`: exit 0 reached the goal, 1 closed or failed,
-# 3 still going. Any detail comes first; the last line is a short spoken
+# 3 still going. Any detail comes first; the last line is a short plain
 # outcome naming the repo ("my-repo PR merged", "my-repo PR CI failed").
 #
 # usage: watch-pr-state [--until merged|ci] <pr-number>   (run inside a checkout of the PR's repo)

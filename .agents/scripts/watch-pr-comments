@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One check of a PR, for `watch`: exit 0 when a comment or review newer than
 # --since exists, 3 while there is none. Detail lines (time and author) come
-# first; the last line is a short spoken outcome naming the repo.
+# first; the last line is a short outcome naming the repo.
 #
 # usage: watch-pr-comments --since <ISO-8601 UTC> [--humans] <pr-number>   (run inside a checkout of the PR's repo)
 #
