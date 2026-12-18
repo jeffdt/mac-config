@@ -1,6 +1,6 @@
 ---
 name: reviewing-prs
-version: 1.10.0
+version: 1.12.0
 description: "Use before reviewing an existing GitHub pull request, checking whether a PR is ready to merge, or responding to requests such as \"review PR #123\", \"look at this pull request\", or \"review the PR for my current branch\". Also use to review a branch that has no PR yet (local mode), as /pr:temper does before a PR exists, or to re-review only the commits since a previous review (delta mode). Runs orchestration in the main session and directly dispatches specialized reviewers so the Claude task hierarchy stays at two layers."
 ---
 
@@ -218,44 +218,37 @@ One entry per finding, ordered Blocking, Your call, Nit. Every entry needs an ID
 - **At most 2 follow-up tickets per review.** This caps backlog tickets, not changes requested in the PR. A third candidate is either more important than it looked (make it fix-now) or a skip.
 - **Pre-existing issues default to skip.** Recommend a follow-up for one only when the ticket's acceptance criteria depend on it.
 - **Be decisive.** Every finding gets exactly one recommended action. Do not list a finding without saying what to do about it. If you cannot recommend anything, drop it. Findings no one would say out loud in a review go in Dropped, not in the report.
+- **Trace a recommended fix through a second run** when the code can run more than once (Temporal activity retries or workflow replay, queue redelivery, HTTP retries, double submits, cron re-runs). Start from the state the first run left behind and check which effects run again and what they reset. A narrowing fix recommended on cherry-pos #12924 would have let a retry revive a checked-out application.
 - End on a constructive note with clear next steps
 
 **Step 7b — Show the chat summary**
 
-The chat output is a decision aid built from the file: the few findings the user must act on, each readable on its own, plus a count of the rest. Use this shape in plain markdown (not a code block):
+The chat output sets the scene, then goes straight into the first decision. Don't list the findings in tiers and don't ask whether to walk through them: the walkthrough cards are the list. Use this shape in plain markdown (not a code block), all in one message:
 
 ```
-Recommended verdict: <Approve | Approve with comments | Request changes>, <one sentence why>.
-<One sentence: what the PR does.> CI <green | failing: check name>. Risk: <label> (<few-word reason>).
+<Context: a few plain sentences, setting before problem.>
+- What the ticket asked for.
+- The scenario this fits into.
+- The problem.
+- How this PR is meant to fix it in that scenario.
+<PR-specific context where it fits: "PR 2 of 3 in a stack", "a follow-up PR in <repo> finishes it", what an earlier PR deferred to this one.>
 
-BLOCKING
-C1. <Plain-English problem: what breaks, not what to change.>
-- Example: <concrete trigger, then consequence> (<file:line>)
-- Confidence: <confirmed in code | inferred, not run | Codex only>
-- Cost to fix now: <small | medium | large>, <few words>
-- Recommended: <the fix, in this PR>
+Recommended verdict: <Approve | Approve with comments | Request changes>, <one sentence why>. CI <green | failing: check name>. Risk: <label> (<few-word reason>). <N> findings to decide; <M> more in the file only (say "expand <ID>" for any).
 
-YOUR CALL
-I1. <problem>
-- Example: ...
-- Confidence: ...
-- Cost to fix now: <small | medium | large>, <few words>
-- Recommended: <fix in this PR | comment | approve with a rollout condition | follow-up ticket, <why it can wait> | skip>
+---------
 
-NITS (at most 2)
-- S1 <one line> (my pick because <reason>)
-
-In the file only: <N> more (<counts by type>). Say "expand <ID>" for any.
+<Finding 1's card, from the `finding-walkthrough` skill>
 ```
 
 Rules for the summary:
-- **Verdict first, and consistent.** The verdict line must match the tiers: any BLOCKING item means "Request changes"; none means "Approve" or "Approve with comments". Never say "nothing blocks" above a blocking list.
-- **Tier by the decision the user must make.** BLOCKING: must be fixed before merge. YOUR CALL: reasonable people could differ, and each item carries a recommendation. NITS: pick the best one or two and drop the rest. Omit an empty tier. If nothing needs action, write `Nothing blocking.` and stop after the verdict.
-- **At most 5 items reach the user, counting nits.** Fewer is fine; never more. Pick by priority: BLOCKING first, then by impact, preferring the findings the user would actually say out loud in a review. A stack review counts as one review. Everything else becomes the "In the file only" count.
-- **BLOCKING requires "confirmed in code".** Read the cited lines before listing a finding there. If it is only inferred or came from Codex alone, put it under YOUR CALL with that Confidence label.
-- **Findings stand alone.** Name the problem and its trigger in plain words. Do not cite finding IDs from other reviews, ticket caps, thresholds or jargon without a clause explaining them. Use the file's `C#/I#/S#` IDs as the labels so "expand <ID>" works.
-- **Keep process notes out of chat.** "Checked by hand", "Not checked" and "Dropped as decided" appear only when they change the verdict. Ticket context, outstanding comments, Codex/Ponytail status and Dropped stay in the file.
-- **Each fact appears once.** Do not restate action items in a closing summary.
+- **Context is plain English.** No file refs, finding IDs or internal terms; the user may not have read the ticket. Use the ticket, the PR description and the stack or linked PRs. Without a ticket, say what the PR description claims instead.
+- **Verdict matches the findings.** Any finding that must be fixed before merge means "Request changes"; none means "Approve" or "Approve with comments".
+- **At most 5 findings reach the user, counting nits.** Fewer is fine; never more. Pick by priority: whatever blocks merge first, then by impact, preferring the findings the user would actually say out loud in a review. A stack review counts as one review. Everything else is the "in the file only" count.
+- **A finding that blocks merge must be "confirmed in code".** Read the cited lines first. If it is only inferred or came from Codex alone, present it as the user's call with that confidence.
+- **Then walk through them.** After the divider, use the `finding-walkthrough` skill for Finding 1 and continue one card per message, reading each finding's full entry from the report file. Keep the file's `C#/I#/S#` ID in each card title so "expand <ID>" and "post <ID>" work. On someone else's PR the outcome is a comment draft; on the user's own PR, it's a fix.
+- **Nothing to decide:** if no finding reaches the user, write `Nothing blocking.` after the verdict and stop.
+- **Caller turned the walkthrough off** (for example `/pr:temper`, which presents its own interrupts): after the verdict line, list the selected findings one line each (`<ID> <plain-English problem> (<file:line>)`) instead of the divider and card.
+- **Keep process notes out of chat.** "Checked by hand", "Not checked" and "Dropped as decided" appear only when they change the verdict. Outstanding comments, Codex/Ponytail status and Dropped stay in the file.
 - When the user says "expand <ID>", answer from the file's full entry for that ID.
 
 Comment drafts: after the chat summary, only when the user asks for comments, draft them with `jeff-github-review-voice`, show them, and ask "Want to edit any of these before they go into the pending review?" Drafts stay in the file so the voice skill's refine mode can compare them with what gets posted.
@@ -271,10 +264,6 @@ Comment drafts: after the chat summary, only when the user asks for comments, dr
 - Use file:line references for all code-specific findings
 - **Prefix codes are non-negotiable.** Every finding MUST carry its `C#`, `I#` or `S#` ID. This is how the user references items in followup conversation; a review missing these IDs is a defective review. Before emitting the final report, scan every finding and confirm it has its ID. If you catch a missing or wrong prefix, fix it before sending.
 
-
-## Walkthrough Offer
-
-After the chat summary, end with one line: `Walk through them one by one? (y/n)`. On yes, or whenever the user says they don't follow a finding, use the `finding-walkthrough` skill on the summary's findings (all of them if the user asks), reading each one's full entry from the report file. On someone else's PR its outcome is a comment draft. On the user's own PR, it's a fix. Skip this line when the summary says `Nothing blocking.` and has no findings. The caller can turn the offer off (for example `/pr:temper`, which presents its own interrupts).
 
 ## Smoke Test
 

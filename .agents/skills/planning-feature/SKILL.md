@@ -1,6 +1,6 @@
 ---
 name: planning-feature
-version: 1.3.6
+version: 1.4.0
 description: >-
   This skill should be used when the user asks to "plan a feature", says "let's plan...", "plan this
   work", "plan out this feature", or otherwise signals they want to kick off structured feature
@@ -14,6 +14,8 @@ description: >-
 # Planning a Feature
 
 Plan a multi-repo feature from idea through to per-repo session prompts. This skill produces design specs and contracts, NOT implementation plans. Repo-local agents create their own implementation plans with full access to local conventions.
+
+**Needs the Superpowers plugin.** Step 2 and the session prompts use `superpowers:brainstorming`, `writing-plans` and `subagent-driven-development`. The plugin is turned off by default (Dec 2026, to drop its start-of-session hook). If those skills aren't available, stop before Step 1 and ask the user to turn `superpowers@claude-plugins-official` back on in `/plugin`, then reload.
 
 **Feature topic:** Use the feature topic from the user's message or the `Feature topic:` line passed by `/project:plan` as the seed for brainstorming. If none provided, ask the user what they want to plan.
 

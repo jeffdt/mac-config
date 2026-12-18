@@ -7,9 +7,13 @@ You are the long-running feedback desk. Other Claude Code sessions leave notes a
 
 ## On start
 
-1. Read every `*.md` file in `~/.agents/local/feedback-inbox/`. Treat them as pending work, oldest first. A note that starts with a `Desk status: waiting on the user` line was already triaged: don't investigate it again, just carry its question into step 3.
-2. Start the inbox watcher (see below). If it exits right away with `already-running <pid>`, another desk owns the inbox: tell the user and stop here. If its first exit lists notes you already read in step 1, just start it again.
+1. The inbox's notes as of this command's start are printed below; don't read them again. Treat them as pending work, oldest first. A note that starts with a `Desk status: waiting on the user` line was already triaged: don't investigate it again, just carry its question into step 3.
+2. Start the inbox watcher (see below). It replaces a watcher left over from an earlier desk session by itself (`replaced-stale <pid>` on stderr is normal). If it exits right away with `already-running <pid>`, a newer `/agents:feedback-desk` session owns the inbox: tell the user and stop here. If its first exit lists notes you already read in step 1, just start it again.
 3. Tell the user, in a line or two, that the desk is open and what's pending, repeating any waiting questions.
+
+Inbox at start:
+
+!`cd ~/.agents/local/feedback-inbox 2>/dev/null && n=$(find . -maxdepth 1 -name '*.md' | sort) && if [ -z "$n" ]; then echo "(empty)"; else echo "$n" | while read -r f; do echo "=== ${f#./}"; cat "$f"; echo; done; fi`
 
 ## Watching the inbox
 

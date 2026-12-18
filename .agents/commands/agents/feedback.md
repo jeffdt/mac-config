@@ -6,6 +6,8 @@ allowed-tools: AskUserQuestion, Write
 
 Leave a note for the feedback desk (a long-running Claude Code session started with `/agents:feedback-desk`) about something this session learned about the user's agent setup: a skill, instruction, command, hook or tool that misled you, was missing, or cost time. The desk picks up the note, investigates it and fixes the source so the next session gets it right. It works like a suggestion box: send the note and carry on with your own work.
 
+Send a note only because the user asked for this one: they ran this command or asked for feedback in their latest message, or said yes when you offered. An earlier request doesn't cover a later note; follow-ups and addenda need their own ask. When you notice something else worth sending, offer it in one line at the end of a reply instead.
+
 **Hint**: $ARGUMENTS
 
 ## Pre-computed context
